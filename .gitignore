@@ -5,3 +5,15 @@ build/
 dist/
 *.egg-info/
 *.log
+*.pet.json
+*.jsonl
+*.sqlite*
+*.lock
+/.env
+/config.json
+/companion.json
+/snapshot.json
+/check.json
+/preview/
+src/dragon_companion/longlong.dll
+src/dragon_companion/liblonglong.so

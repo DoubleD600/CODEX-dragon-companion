@@ -1,0 +1,114 @@
+"""Context menus keep less frequent commands off the desktop."""
+import sys
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QCursor
+from PySide6.QtWidgets import QMenu
+
+from .skins import SKINS, COSTUMES
+
+STYLE = """
+QMenu {background:#fffdff; color:#423451; border:1px solid #ded5ef; border-radius:13px; padding:6px;}
+QMenu::item {padding:7px 24px 7px 16px; border-radius:7px;}
+QMenu::item:selected {background:#efe7fc; color:#583aa2;}
+QMenu::item:disabled {color:#9587aa;}
+QMenu::separator {height:1px; margin:5px 10px; background:#eae2f2;}
+"""
+
+
+def item(menu, label, fn, checked=None):
+    a = menu.addAction(label)
+    if checked is not None:
+        a.setCheckable(True)
+        a.setChecked(checked)
+    a.triggered.connect(lambda _checked=False: fn())
+    return a
+
+
+def base_menu(window):
+    menu = QMenu(window)
+    menu.setFont(window.font(13))
+    menu.setWindowFlag(Qt.WindowType.FramelessWindowHint)
+    menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    menu.setStyleSheet(STYLE)
+    return menu
+
+
+def fill_focus(w, menu, task):
+    m = w.mind
+    if task:
+        item(menu, "只跟这条会话", lambda: w.set_focus("thread", task.id),
+             m.scope == "thread" and m.key == task.id)
+        if task.project_key:
+            item(menu, "跟整个项目" + ("  ·  " + task.project[:16] if task.project else ""),
+                 lambda: w.set_focus("project", task.project_key),
+                 m.scope == "project" and m.key == task.project_key)
+        menu.addSeparator()
+    item(menu, "自动跟随进行中的会话", lambda: w.set_focus("auto", ""), m.scope == "auto")
+
+
+def popup_focus(w, task, where=None):
+    w.focus_menu.clear()
+    fill_focus(w, w.focus_menu, task)
+    w.focus_menu.popup(where or QCursor.pos())
+
+
+def main_menu(w, tray=False):
+    menu = base_menu(w)
+
+    def build():
+        menu.clear()
+        m = w.mind
+        if tray:
+            item(menu, "叫龙龙出来", w.show_pet)
+        item(menu, "跟到哪儿了？", lambda: w.act("report"))
+        item(menu, "会话与额度", lambda: w.open_panel(True))
+        follow = menu.addMenu("跟进范围")
+        fill_focus(w, follow, m.current)
+        fun = menu.addMenu("陪我一会儿")
+        if m.quota.empty:
+            item(fun, "给龙龙擦擦嘴", lambda: w.act("wipe"))
+            item(fun, "拿碗接住", lambda: w.act("bowl"))
+            item(fun, "问问几点重置", lambda: w.act("quota"))
+            fun.addSeparator()
+        for code, label in (("turn", "转个身"), ("praise", "夸夸龙龙"), ("feed", "投喂抹茶马卡龙"), ("hug", "抱一下"), ("tea", "一起喝茶"),
+                            ("cloud", "戳戳小泡"), ("again", "说说悄悄话")):
+            item(fun, label, lambda code=code: w.act(code))
+        item(fun, "叫醒她" if m.manual_nap or m.asleep else "抱着星星睡一会儿",
+             lambda: w.act("wake" if m.manual_nap or m.asleep else "nap"))
+        fun.addSeparator()
+        item(fun, "停止额度小剧场" if w.theater and w.program[0]=="drool" else "额度耗尽小剧场", w.quota_preview)
+        item(fun, "停止动作预览" if w.theater and w.program[0]=="wave" else "动作预览  ·  轮播", w.toggle_showcase)
+        art = menu.addMenu("龙龙的外观")
+        for skin, label in SKINS.items():
+            item(art, label, lambda k=skin: w.set_skin(k), w.rig.skin == skin and not w.rig.costume)
+        clothes = art.addMenu("CrossPet 节日装")
+        for key, label in COSTUMES.items():
+            item(clothes, label, lambda k=key: w.set_skin("crosspet",k), w.rig.costume == key)
+        art.addSeparator()
+        item(art, "让小泡一直陪在身边", w.toggle_friend, w.rig.friend)
+        if m.focus_until:
+            item(menu, "结束专注", lambda: w.start_focus(0))
+        else:
+            timer = menu.addMenu("陪我专注")
+            for minutes in (15, 25, 45, 60):
+                item(timer, f"{minutes} 分钟", lambda minutes=minutes: w.start_focus(minutes))
+        menu.addSeparator()
+        chatter = menu.addMenu("说话频率")
+        for key, label in (("lively", "爱吐槽"), ("normal", "偶尔搭话"), ("quiet", "只在互动时说话")):
+            item(chatter, label, lambda key=key: w.set_chatter(key), m.level == key)
+        prefs = menu.addMenu("大小和偏好")
+        for scale in (.7, .85, 1, 1.2, 1.5, 1.8):
+            item(prefs, f"{round(scale * 100)}%", lambda s=scale: w.resize_pet(s), abs(w.zoom - scale) < .01)
+        prefs.addSeparator()
+        if sys.platform == "win32":
+            item(prefs, "轻提示音", lambda: w.toggle("sound"), w.sound)
+        item(prefs, "减少动态效果", lambda: w.toggle("reduced"), w.reduced)
+        item(prefs, "拖到边缘时探头", lambda: w.toggle("dock"), w.dock)
+        item(prefs, "回到屏幕右下角", w.reset_position)
+        item(menu, "打开 Codex", lambda: w.safe(w.desktop.focus))
+        menu.addSeparator()
+        item(menu, "藏到托盘", w.hide)
+        item(menu, "退出桌宠", w.quit_app)
+    menu.aboutToShow.connect(build)
+    return menu

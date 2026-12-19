@@ -1,0 +1,287 @@
+[
+  {
+    "name": "annoyed.webp",
+    "sha": "b6b4f9ac4f1d5a22fec570d2523dd54a5f6c0077",
+    "bytes": 101630
+  },
+  {
+    "name": "asking.webp",
+    "sha": "94f157ce4fa0186527319168c5173ec919e66a62",
+    "bytes": 96664
+  },
+  {
+    "name": "busy_left.webp",
+    "sha": "45c8e124e66a2451f204d6e6cdd8c14d83b53ad1",
+    "bytes": 105588
+  },
+  {
+    "name": "busy_right.webp",
+    "sha": "771616825f042cedcd71c1b5e3dc5a8e51181174",
+    "bytes": 105134
+  },
+  {
+    "name": "bye.webp",
+    "sha": "dfd55b4575c7b19c8d40fc434b1c6cdb604f9323",
+    "bytes": 82776
+  },
+  {
+    "name": "coaxed-2.webp",
+    "sha": "81bd1f0af4b7213b4ce3bb242fef4746dfbf3680",
+    "bytes": 97580
+  },
+  {
+    "name": "coaxed.webp",
+    "sha": "fa628ae0ba6e6a70e9193dd52c828acfdc25d84d",
+    "bytes": 95804
+  },
+  {
+    "name": "compact.webp",
+    "sha": "f3b7bad4121f635a88339875ab47945147c848ed",
+    "bytes": 99400
+  },
+  {
+    "name": "delegating.webp",
+    "sha": "4b90eee9c2ba9c5669adecfa66bb6c542ab3ba13",
+    "bytes": 120842
+  },
+  {
+    "name": "dizzy.webp",
+    "sha": "b606506273d77b834a3972f81c32417a0637af14",
+    "bytes": 95740
+  },
+  {
+    "name": "drawing.webp",
+    "sha": "b0fcb64f90f62241a9b70af6c9242db4a02d33ea",
+    "bytes": 92236
+  },
+  {
+    "name": "edge_left.webp",
+    "sha": "dfd20d69f77cba09885b3c66c0be005ea428cad9",
+    "bytes": 58398
+  },
+  {
+    "name": "edge_left_peek.webp",
+    "sha": "54bc7123ae3c90093bcbf9fb4d8ed96bfe3fd6ee",
+    "bytes": 82112
+  },
+  {
+    "name": "edge_right.webp",
+    "sha": "67c418b8594296001d8f5f29abd03715d3ada6ff",
+    "bytes": 54806
+  },
+  {
+    "name": "edge_right_peek.webp",
+    "sha": "db67102c6cedc336b8006d3347df6aa948ddd015",
+    "bytes": 75620
+  },
+  {
+    "name": "fest_christmas.webp",
+    "sha": "55178d3a8b1c50d5eaafde1d00c1ff7520b24a18",
+    "bytes": 100844
+  },
+  {
+    "name": "fest_dragonboat.webp",
+    "sha": "5af516338734bf10436e339fa8a416ccdcd48be3",
+    "bytes": 100268
+  },
+  {
+    "name": "fest_halloween.webp",
+    "sha": "8c1cfc70dfab8e66668b4acf7387d0a0cfcc7483",
+    "bytes": 96482
+  },
+  {
+    "name": "fest_lantern.webp",
+    "sha": "5cab60bca98677909d9133206874ea5ed2342a78",
+    "bytes": 92370
+  },
+  {
+    "name": "fest_midautumn.webp",
+    "sha": "ec1e86c0f694f926ea4ba14cfffeda41909785b9",
+    "bytes": 95034
+  },
+  {
+    "name": "fest_national.webp",
+    "sha": "33ac8d44a8940fdcc5b2b65262725a14cfcd1955",
+    "bytes": 101720
+  },
+  {
+    "name": "fest_newyear.webp",
+    "sha": "dcfb4a6e3631169dc32ff621b78a706c5f6ad9f5",
+    "bytes": 95548
+  },
+  {
+    "name": "fest_spring.webp",
+    "sha": "e1ab5ec3305625ae3ecef4e2f904a50564a9c509",
+    "bytes": 110178
+  },
+  {
+    "name": "forgiven.webp",
+    "sha": "6bbf7812991d721a58dcefc071a9d18a9b646043",
+    "bytes": 97674
+  },
+  {
+    "name": "greet_afternoon.webp",
+    "sha": "f9b6d2b77161a37bb2e7f5eb4495636a0fdebca6",
+    "bytes": 92716
+  },
+  {
+    "name": "greet_dawn.webp",
+    "sha": "a6142029f18f47ef87b42824a5ef664bc3d62cda",
+    "bytes": 92648
+  },
+  {
+    "name": "greet_evening.webp",
+    "sha": "235a800825a303cd850b29379e003159017be915",
+    "bytes": 92992
+  },
+  {
+    "name": "greet_morning.webp",
+    "sha": "57e636c2dd5fda2cfaaca0df6ba2fd0821f93392",
+    "bytes": 95994
+  },
+  {
+    "name": "greet_night.webp",
+    "sha": "2c6fc91020591d8ea162a984290b0a99849ba560",
+    "bytes": 88394
+  },
+  {
+    "name": "greet_noon.webp",
+    "sha": "2aeeca6933f70a254ffb95ce0df629610a4ae5ff",
+    "bytes": 100336
+  },
+  {
+    "name": "happy.webp",
+    "sha": "db9e311ff0601206a70cd9a947033205152b0a9a",
+    "bytes": 99724
+  },
+  {
+    "name": "hum.webp",
+    "sha": "e3a32a65c8ed55bb6daab6c18ff199c0266c8e27",
+    "bytes": 92724
+  },
+  {
+    "name": "idle-2.webp",
+    "sha": "2109c40254d526af6d2e9bcaf14027728de4e212",
+    "bytes": 94542
+  },
+  {
+    "name": "idle-3.webp",
+    "sha": "ef2f8b367b0f4d080f4eebba9d8ede7c5408ccf4",
+    "bytes": 95864
+  },
+  {
+    "name": "idle-blink.webp",
+    "sha": "ddb5cbcba24b656e9de5c41ae303dde0a1f93e89",
+    "bytes": 87144
+  },
+  {
+    "name": "idle.webp",
+    "sha": "1771c23c7af669abfedb72dc201dac4811ec1be8",
+    "bytes": 87800
+  },
+  {
+    "name": "listening.webp",
+    "sha": "df41c2a69f761f26f83d845993f38856b0ced5c4",
+    "bytes": 97300
+  },
+  {
+    "name": "oops.webp",
+    "sha": "71dc7071140eec815b8958fbfd27c5b7b95c6e0a",
+    "bytes": 96200
+  },
+  {
+    "name": "pat.webp",
+    "sha": "11b287ba9f538b662b8a3038d619e712175b07d1",
+    "bytes": 93814
+  },
+  {
+    "name": "proud.webp",
+    "sha": "62b3289b1bbbd832cb901ba2e414b62d7135879b",
+    "bytes": 110210
+  },
+  {
+    "name": "puffed.webp",
+    "sha": "8da08742c5914fe2573ec515b5b38fd1541dc228",
+    "bytes": 98286
+  },
+  {
+    "name": "reading.webp",
+    "sha": "c53a9a463bead7772a37eca54e2b8fb98170477f",
+    "bytes": 91320
+  },
+  {
+    "name": "redhot.webp",
+    "sha": "72f9a6e169cb51eee2036359a47bdd678540ff84",
+    "bytes": 106872
+  },
+  {
+    "name": "reset.webp",
+    "sha": "1ce3c8d18722abd8a4613f70a2f8349365fe2935",
+    "bytes": 103012
+  },
+  {
+    "name": "roll_call.webp",
+    "sha": "4f2d999fbcfac62f9f05a36118259615526874f2",
+    "bytes": 104758
+  },
+  {
+    "name": "running.webp",
+    "sha": "2f204894cdba0dd6bc5f77d960721175bb5dde1f",
+    "bytes": 100322
+  },
+  {
+    "name": "searching.webp",
+    "sha": "df0586aafdf3fc038e68747ab49b95540ee8c6e3",
+    "bytes": 93106
+  },
+  {
+    "name": "sleeping.webp",
+    "sha": "386e22404911ae5095c6d9775f2d8b4f531522fe",
+    "bytes": 87986
+  },
+  {
+    "name": "stretch.webp",
+    "sha": "b47c682259ababcc482aa2f85af2cf3c5b54ca0a",
+    "bytes": 97034
+  },
+  {
+    "name": "sulk.webp",
+    "sha": "0fd2051fb57af255f4e7fe821a9e1a39c9c15a9e",
+    "bytes": 87522
+  },
+  {
+    "name": "surprised.webp",
+    "sha": "c25c46a06be463023d8b0caf616144ca3e08f1b9",
+    "bytes": 95104
+  },
+  {
+    "name": "swamped_left.webp",
+    "sha": "e8ee2e0a6586a160df449e54cb0f9b67fb0b165b",
+    "bytes": 110378
+  },
+  {
+    "name": "swamped_right.webp",
+    "sha": "a14b4a54280567af39c57321517dc9057b1e3540",
+    "bytes": 106232
+  },
+  {
+    "name": "thinking.webp",
+    "sha": "5e3f4fcdbea47aa6ec92d6ede25a352927ea78bd",
+    "bytes": 94268
+  },
+  {
+    "name": "tired.webp",
+    "sha": "d8418da8c1c2e442373fc61b6a2e3592cb3baa76",
+    "bytes": 93216
+  },
+  {
+    "name": "writing.webp",
+    "sha": "9014e25b5cfabc6fb8a8a94b6f829aceb830f754",
+    "bytes": 95170
+  },
+  {
+    "name": "yawn.webp",
+    "sha": "fa1f4d4a3bbe490239dd851ce0383cbc5b225a25",
+    "bytes": 94124
+  }
+]

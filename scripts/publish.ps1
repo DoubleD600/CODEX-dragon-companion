@@ -1,29 +1,25 @@
-param([string]$Owner = 'DoubleD600', [string]$Repository = 'dragon-companion', [string]$Gh = 'gh')
+param([string]$Remote = 'origin')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-Push-Location $root
+Push-Location -LiteralPath $root
 try {
-    & $Gh auth status --hostname github.com
-    if($LASTEXITCODE -ne 0){throw 'Authorize GitHub CLI before publishing'}
-    $repo = "$Owner/$Repository"
-    & $Gh repo view $repo --json nameWithOwner
-    if($LASTEXITCODE -ne 0){
-        & $Gh repo create $repo --public --source $root --remote origin --push --description 'A lightweight Qt dragon desktop companion with local Codex task and usage panels'
-        if($LASTEXITCODE -ne 0){throw 'Repository creation failed'}
-    } else {
-        $remote = & git remote get-url origin
-        if($LASTEXITCODE -ne 0){& git remote add origin "https://github.com/$repo.git"}
-        elseif($remote -notmatch [regex]::Escape($repo)){throw 'Origin points to a different repository'}
-        & git push origin main
-        if($LASTEXITCODE -ne 0){throw 'Source push failed'}
+    $url = & git remote get-url --push $Remote
+    if ($LASTEXITCODE -ne 0 -or $url -notmatch '^(https://github\.com/|git@github\.com:)DoubleD600/CODEX-dragon-companion(\.git)?$') {
+        throw 'Check the target repository before publishing'
     }
-    & git push origin v1.0.0
-    if($LASTEXITCODE -ne 0){throw 'Tag push failed'}
-    & $Gh release view v1.0.0 --repo $repo
-    if($LASTEXITCODE -ne 0){
-        & $Gh release create v1.0.0 --repo $repo --title 'Dragon Companion v1.0.0' --notes-file RELEASE_NOTES.md dist/DragonCompanion-v1.0.0-windows-x64.zip dist/dragon-companion-v1.0.0-source.zip dist/SHA256SUMS.txt
-    } else {
-        & $Gh release upload v1.0.0 --repo $repo dist/DragonCompanion-v1.0.0-windows-x64.zip dist/dragon-companion-v1.0.0-source.zip dist/SHA256SUMS.txt --clobber
-    }
-    if($LASTEXITCODE -ne 0){throw 'Release upload failed'}
-} finally {Pop-Location}
+    $tree = & git status --porcelain
+    if ($LASTEXITCODE -ne 0 -or $tree) {throw 'Commit the reviewed release files first'}
+    $branch = & git branch --show-current
+    if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') {throw 'Publish from main'}
+    $version = (Get-Content -LiteralPath 'src/dragon_companion/__init__.py' -Raw)
+    if ($version -notmatch '__version__\s*=\s*["'']([0-9]+\.[0-9]+\.[0-9]+)["'']') {throw 'Cannot read package version'}
+    $tag = "v$($Matches[1])"
+    $head = & git rev-parse HEAD
+    $target = & git rev-parse --verify "refs/tags/$tag^{commit}"
+    if ($LASTEXITCODE -ne 0 -or $head -ne $target) {throw "Prepare the reviewed local tag $tag at HEAD first"}
+    & git push --atomic $Remote 'main:refs/heads/main' "refs/tags/$tag"
+    if ($LASTEXITCODE -ne 0) {throw 'Push failed'}
+    Write-Output "Watch Verify and release on GitHub Actions for $tag"
+} finally {
+    Pop-Location
+}

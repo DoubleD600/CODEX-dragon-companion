@@ -19,14 +19,18 @@ class Settings:
     data_root: str = ""
     snapshot_file: str = ""
     database: str = ""
-    refresh_seconds: float = 4
+    refresh_seconds: float = 1.5
     scale: float = 1
     font_family: str = ""
     desktop_processes: tuple[str, ...] = ("ChatGPT.exe", "Codex.exe")
     desktop_command: tuple[str, ...] = ()
     task_url: str = "codex://threads/{id}"
     new_chat_url: str = "codex://threads/new"
-    hover_delay_ms: int = 350
+    hover_delay_ms: int = 380
+    sleep_seconds: int = 480
+    chatter: str = "normal"
+    reduced_motion: bool = False
+    sound: bool = False
 
     @property
     def codex_home(self):
@@ -48,6 +52,8 @@ class Settings:
         settings = cls(**data)
         if settings.refresh_seconds < 1 or settings.scale <= 0:
             raise ValueError("refresh_seconds must be >= 1 and scale must be positive")
+        if settings.chatter not in ("quiet", "normal", "lively") or settings.sleep_seconds < 0:
+            raise ValueError("Invalid companion preferences")
         for key in ("data_root", "database", "snapshot_file"):
             value = getattr(settings, key)
             if value and not Path(value).expanduser().is_absolute():

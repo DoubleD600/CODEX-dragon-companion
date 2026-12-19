@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dragon-companion"
-version = "1.0.0"
+version = "2.0.0"
 description = "A translucent desktop companion with pluggable local task providers"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,4 +19,4 @@ dragon-companion = "dragon_companion.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-dragon_companion = ["assets/*.ico", "assets/*/*.png", "assets/fonts/*"]
+dragon_companion = ["assets/*.ico", "assets/*.png", "assets/*/*.png", "assets/longlong/*.ico", "assets/fonts/*", "assets/crosspet/*", "puppet.c"]

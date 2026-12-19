@@ -1,20 +1,39 @@
-# Architecture
+# 龙龙的工作方式
 
 ```
-CodexProvider / JsonProvider → Snapshot(Task[], rate_limits, error)
-                                      ↓
-                             background worker → PetWindow
-                                      ↓
-                              DesktopAdapter → OS / URI handler
+CodexProvider / JsonProvider → Snapshot → Mind + Quota
+                                             ↓
+桌面鼠标、菜单和气泡 → PetWindow → Motion → Rig → Qt
+                          ↓           ↘ 原画网格、手臂和随身物
+                   DesktopAdapter
 ```
 
-- `models.py`: normalized immutable task/snapshot records and `TaskProvider` protocol. States: `idle`, `running`, `ready`, `blocked`, `unknown`. A provider implements `snapshot() -> Snapshot`; wire it into `make_provider` to add sources.
-- `providers.py`: read-only SQLite/JSONL adapter with schema checks and mtime cache; portable JSON adapter. No GUI imports.
-- `config.py`: user configuration, platform-specific locations, no machine-specific constants.
-- `desktop.py`: process/window discovery, desktop focus, configurable URI dispatch and shortcut installation. Windows API calls are confined here.
-- `ui.py`: Qt logical-pixel geometry, asynchronous polling, preserved sprite alpha, antialiased vector panels and system font fallback. Screen geometry uses Qt coordinates consistently for high DPI.
-- `__main__.py`: CLI, per-user instance lock, local IPC restore and startup watcher.
+## 会话、项目和额度
 
-No task content or credentials enter the release. JSON producers should replace the snapshot file atomically; errors are reported in the panel and retried. Rate fields follow `primary` / `secondary` objects with `used_percent` and Unix `resets_at`; missing values remain unavailable.
+- `providers.py` 在后台线程以只读 SQLite 连接查询最近 30 条主会话，跳过归档和子代理。若书签指向更早的会话，补查该条。项目书签最多额外补查 8 条记录。优先采用项目 ID，兼容普通工作目录和项目根目录映射。ChatGPT 项目镜像只解析受限目录中自动生成的名称标头。
+- 每个日志有独立的内存游标。首次取最后 1 MiB，后续读取新增部分。校验旧文件位置、长度、修改时间和尾部指纹。末行没有换行时仅预读，替换或截断后重建。超长记录分段跳过，跳过阈值为 2 MiB。
+- `events.py` 识别开始、完成、中止、失败、工具和用量事件。工具名及调用参数前缀仅用于判断动作，不在角色状态中保留消息、完整命令或命令输出。会话标题用于面板和主动追问，跳转对话使用会话 ID。
+- `models.py` 定义 `Task`、`Snapshot` 和 `TaskProvider.snapshot()`。其他应用可原子替换本地 JSON，见 `examples`。时间为 Unix 秒。访问失败时继续互动并重试。不同版本的 Codex 内部数据格式可能需要调整。
+- `quota.py` 单独跟踪短周期与长周期。任何仍有效的窗口达到 100% 即进入耗尽状态。重复读数不重复播报，单独刷新其中一格不会清空另一格。已知重置时间到达会使旧记录失效，恢复表现等待新的有效读数。专注模式保留无声动作。
+- `mind.py` 调度工作、互动、睡眠、问候和状态回执。手动操作优先，短暂排队的动作会失效。标准场景持续至动作结束再回到当前工作，额度耗尽时使用耗尽原画。两个预览节目均与真实用量隔离。
 
-The app uses packaged relative assets. Distribution is a folder rather than one-file extraction, making Qt shared libraries and license notices directly available.
+## 动画与桌面
+
+- `surface.py` 将原始 PNG 读入 Qt 纹理。原生 C11 模块 `puppet.c` 建立透明边缘和非空网格索引，按头部深度、关节权重、眼睑、呆毛、挂坠、翅膀和尾巴投影。无动态库时可使用静态视角加基础动作。渲染器不需要显卡 API、Cubism SDK 或联网资源。
+- `motion.py` 以阻尼弹簧控制各关节。清醒版在 `sleeves.py` 按肩关节和物品握点驱动袖口。`thirst.py` 用第二张原画的嘴角定位液滴、口水碗和纸巾，直接沿用白眼和嘴形。所有触点随缩放和当前视角换算。
+- `rig.py` 在透明舞台绘制原画或可选的两套备用皮肤。`effects.py` 提供书页、羽毛笔、放大镜和小电脑等道具。`panel.py` 绘制中文气泡、工具条、会话和额度区。`layout.py` 以可用屏幕区域选择控件位置。
+- `ui.py` 处理鼠标和窗口事件。后台读取通过 Qt 信号回传，每次只发起一轮。启动和单实例通信由 `__main__.py` 管理。`desktop.py` 打开注册的 URI、查找桌面窗口和管理快捷方式。`preferences.py` 保存偏好与书签，不写入对话内容。
+- `scripts/build.ps1` 顺序编译、生成图标、测试并打包。程序内 `--self-test` 仅加载本地素材与渲染器。`scripts/package.py` 从当前源码与发行目录生成两个离线压缩包，源码包排除本地用户数据、虚拟环境、工作日志、二进制渲染器与历史构建。
+
+## 以一次测试任务为例
+
+1. 后台读到运行中的一次测试调用。分类器对已知工具名和部分参数做规则匹配，生成 `state=running`、`activity=test`。推断可能有误，无法识别时回到思考或一般执行状态。
+2. 按跟进范围筛选，仍在运行的任务排前面，等待确认优先。活动时间已知时，普通工具动作超过 24 秒转为思考，短暂错误提示超过 6 秒退场。最后更新时间距今达到 20 分钟，普通任务转为暂停表现，等待确认的阈值为 1 小时。
+3. 手动摸头可以打断工作动作。互动结束后重新计算当前情境。运行转为近期答复时再安排反馈，旧记录、首次加载与重复轮询不会反复庆祝。
+4. 用量单独处理。新记录跨过 85% 已用阈值时可触发低额度提醒。达到 100% 才切换耗尽原画。过期判断优先采用重置时间，缺失时尝试用采样时间和窗口时长估计有效期。
+
+## 演示与发布边界
+
+- [演示配置](examples/demo.json) 选用 JSON 提供器并停用客户端跳转。离屏脚本直接构造演示对象，跳过个人偏好、数据源发现、桌面适配器与系统录屏。
+- 便携包从 PyInstaller 发行目录加上列明的文档和示例组成。源码包按脚本、模块和素材类型选择，排除运行时输出。两包都会拒绝常见的个人配置、会话日志、数据库和凭据文件。
+- [开发与接入](docs/INTEGRATION.md) 记录了接口与复现命令。[验证记录](VALIDATION.md) 给出离屏测试及运行时检查范围。

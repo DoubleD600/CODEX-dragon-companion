@@ -1,0 +1,8 @@
+{
+  "provider": "json",
+  "snapshot_file": "snapshot.json",
+  "task_url": "",
+  "new_chat_url": "",
+  "desktop_processes": [],
+  "sound": false
+}

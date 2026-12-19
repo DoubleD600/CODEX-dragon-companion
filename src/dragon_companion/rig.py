@@ -1,0 +1,232 @@
+"""Longlong's transparent stage, selectable original art and per-part hit testing."""
+from datetime import datetime
+from math import sin, cos, pi
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QRadialGradient
+
+from .face import oval, ink, star
+from .motion import Motion, clamp
+from .surface import Surface, channels
+from .sleeves import Sleeves
+from .quota import EMPTY_POSES
+from .skins import classic_frame, crosspet_frame, direction, resized
+
+STAGE_W, STAGE_H = 320, 264
+
+
+def heart(p, x, y, size, hue="#f48fac"):
+    p.save()
+    p.translate(x, y)
+    p.scale(size, size)
+    h = QPainterPath(QPointF(0, .84))
+    h.cubicTo(-2, -.23, -.59, -1.55, 0, -.58)
+    h.cubicTo(.59, -1.55, 2, -.23, 0, .84)
+    p.setPen(ink("#fffafb", .17))
+    p.setBrush(QColor(hue))
+    p.drawPath(h)
+    p.restore()
+
+
+def cloud(p, x, y, t, tickled):
+    p.save()
+    p.translate(x, y)
+    p.rotate(4 * sin(t * 2.5))
+    if tickled:
+        p.scale(1.14, 1.14)
+    puff = QPainterPath(QPointF(-14, 8))
+    puff.cubicTo(-21, 7, -23, -6, -12, -6)
+    puff.cubicTo(-9, -18, 6, -16, 9, -7)
+    puff.cubicTo(21, -12, 26, 8, 12, 9)
+    puff.cubicTo(7, 13, -5, 15, -14, 8)
+    grad = QRadialGradient(-4, -8, 24)
+    grad.setColorAt(0, QColor("#ffffff"))
+    grad.setColorAt(.65, QColor("#dbedff"))
+    grad.setColorAt(1, QColor("#b9cafa"))
+    p.setPen(ink("#7279ae", 1.15))
+    p.setBrush(grad)
+    p.drawPath(puff)
+    for s in (-1, 1):
+        oval(p, 5.8 * s, -.5, 1.45, 2.1, "#5c5689")
+        oval(p, 9.1 * s, 3, 2.1, 1.1, "#f2b9d5")
+    from .face import curve
+    curve(p, ink("#5c5689", 1.25), -2, 2, 0, 5, 2, 2)
+    p.restore()
+
+
+class Rig:
+    def __init__(self, seed=None, skin="longlong"):
+        self.surface = Surface()
+        self.dry_surface = None
+        self.sleeves = Sleeves(self.surface.textures[0])
+        self.motion = Motion(seed)
+        self.skin = skin
+        self.costume = ""
+        self.friend = False
+        self.last_side = 0
+        self.alt_ms = 0
+        self.hit_art = self.hit_cloud = None
+        self.last_frame = None
+        self.edge = 0
+        self.edge_peek = 0
+        self.look_since = None
+
+    def hit(self, pos):
+        for arm, transform in self.sleeves.hits:
+            pt = transform.map(pos)
+            u,v = int(pt.x()),int(pt.y())
+            if 0 <= u < arm.width() and 0 <= v < arm.height() and arm.pixelColor(u,v).alpha() >= 48:
+                return "body"
+        if self.hit_cloud:
+            p = self.hit_cloud.map(pos)
+            if (p.x()/21)**2 + (p.y()/14)**2 <= 1.12:
+                return "cloud"
+        if not self.hit_art:
+            return None
+        im, transform, rect, side, painted_surface = self.hit_art
+        pt = transform.map(pos)
+        u = (pt.x() - rect.x()) / rect.width()
+        v = (pt.y() - rect.y()) / rect.height()
+        if not (0 <= u < 1 and 0 <= v < 1):
+            return None
+        if im.pixelColor(int(u * im.width()), int(v * im.height())).alpha() < 48:
+            return None
+        if painted_surface is not None:
+            x = u * 1280 - 640 if painted_surface.lib else u * 1000 - 500
+            y = v * 1360 + 64 if painted_surface.lib else v * 1216 + 128
+            if painted_surface.depleted:
+                y += 45 * clamp((y - 300) / 340,0,1) * (1-clamp((y-1060)/215,0,1))
+            if y < 294 and abs(x) < 141:
+                return "flick"
+            if y < 510 and ((abs(x) > 215 and side != 1) or (side == 1 and 56 < x < 233)):
+                return "horn"
+            if side != 2 and 583 < y < 827 and (-290 < x < 6 if side == 1 else abs(x) < 191):
+                return "boop"
+            if y < 829:
+                return "head"
+            if 824 <= y < 1010 and (abs(x)>218 if side != 1 else x > 65):
+                return "wing"
+            if (x < -248 if side != 1 else x > 179) and y >= 1070:
+                return "tail"
+            return "body"
+        if v < .15 and .36 < u < .64:
+            return "flick"
+        if v < .25 and abs(u - .5) > .17:
+            return "horn"
+        if .32 <= v < .54 and abs(u - .5) < .22:
+            return "boop"
+        if v < .53:
+            return "head"
+        if v < .72 and abs(u - .5) > .25:
+            return "wing"
+        if v > .69 and u > .73:
+            return "tail"
+        return "body"
+
+    def paint(self, p, pose, t, gaze=(0, 0), *, speaking=-1, pressed=False, swing=0,
+              reduced=False, snap_age=None, kind=""):
+        from .effects import paint, accessory
+        from .thirst import dab, paint_empty
+        dry = pose in EMPTY_POSES
+        if pose == "idle" and gaze[0] < -.72 and abs(gaze[1]) < .85 and not reduced:
+            self.look_since = self.look_since or t
+            if 1.1 < (t - self.look_since) % 10 < 3.9:
+                pose = "look"
+        else:
+            self.look_since = None
+        q, age, blink = self.motion.advance(t, pose, gaze, pressed, swing, reduced, snap_age)
+        if reduced:
+            age, t, blink = 1.35, .55, 0
+        voice = (abs(sin(speaking * 10.6)) * (.72 + .28 * sin(speaking * 4.3))
+                 if 0 < speaking < 2.7 and not reduced else 0)
+        p.save()
+        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        p.translate(STAGE_W / 2, 0)
+        p.save()
+        p.translate(0, 243)
+        p.scale(71 - q.lift, 7)
+        shadow = QRadialGradient(0, 0, 1)
+        shadow.setColorAt(0, QColor(74, 58, 111, 77))
+        shadow.setColorAt(.74, QColor(83, 63, 122, 30))
+        shadow.setColorAt(1, QColor(88, 74, 128, 0))
+        oval(p, 0, 0, 1, 1, shadow)
+        p.restore()
+        p.save()
+        p.translate(q.sway, -q.lift)
+        factor = abs(p.deviceTransform().determinant()) ** .5
+        side, articulated = 0, False
+        self.sleeves.hits.clear()
+        surface = None
+        if self.skin == "longlong" or dry:
+            if dry and self.dry_surface is None:
+                self.dry_surface = Surface(depleted=True)
+            surface = self.dry_surface if dry else self.surface
+            side = direction("turn" if pose=="drool_turn" else pose, age, gaze)
+            if side != self.last_side:
+                self.last_side, self.alt_ms = side, t
+            turn = clamp((t - self.alt_ms)*4, 0, 1)
+            if not reduced and snap_age is None and turn < 1:
+                p.translate(0, -3.7 * sin(pi * turn))
+            values = channels(q, pose, t, age, blink, voice, pressed)
+            if pose == "flick":
+                values["forelock"] += 31 * sin(12 * age) / (1 + 1.7 * age)
+            if pose == "dizzy":
+                values["roll"] *= 1.31
+            if pose == "wing":
+                values["wing"] *= 1.33
+            if pose in ("pat", "pet"):
+                values["tail"] *= 1.42
+            if dry:
+                values.update(depleted=1, drip=sin(4.2*t), dab=dab(age) if pose=="wipe" else 0,
+                              lidL=0, lidR=0, happy=0, voice=0, blush=0, hold=0,
+                              forelock=5*sin(1.8*t)-9)
+            if pose in ("turn", "look", "sulk", "drool_turn") or side:
+                values.update(yaw=0, gx=0, pitch=0)
+            if not surface.lib:
+                p.translate(0, 129)
+                p.rotate(q.head * .32)
+                p.translate(0, -129)
+            res = min(1280, max(392, round(factor * 304 + 138)))
+            articulated = not dry and side == 0 and pose not in ("idle", "flick", "back", "turn", "sulk", "look", "drop")
+            if articulated:
+                values.update(hold=0, quill=0, left=0, right=0)
+            im = surface.render(side, values, res, self.sleeves.torso if articulated else None)
+            dest = surface.rect()
+            self.last_frame = ("depleted-" if dry else "") + ("front", "profile", "back")[side]
+        else:
+            if self.skin == "crosspet":
+                key = crosspet_frame(pose, age, blink, kind, self.costume, datetime.now().hour, self.edge)
+                if self.edge_peek:
+                    key = "edge_left_peek" if self.edge_peek < 0 else "edge_right_peek"
+            else:
+                key = classic_frame(pose, age)
+            self.last_frame = key
+            im = resized(key, round(factor * 262))
+            h = 224 if self.skin == "crosspet" else 215
+            w = im.width() * h / im.height()
+            p.translate(0, 222)
+            p.rotate(.38 * q.head + .72 * q.body)
+            p.translate(0, -222)
+            dest = QRectF(-w / 2, 241 - h, w, h)
+        self.hit_art = (im, p.worldTransform().inverted()[0], dest, side, surface)
+        p.drawImage(dest, im)
+        if dry:
+            paint_empty(p, pose, age, q, surface, side, reduced)
+        elif self.skin == "longlong" and side == 0:
+            if articulated:
+                self.sleeves.draw(p, pose, t, age, q)
+            if age >= .18 or reduced:
+                p.save()
+                p.setOpacity(1 if reduced else clamp((age-.18)*9,0,1))
+                accessory(p, pose, t, age, q)
+                p.restore()
+        p.restore()
+        self.hit_cloud = None
+        if (self.friend and pose!="wipe") or pose in ("cloud", "rain", "share"):
+            p.save()
+            cloud_x = q.cloud_x - (22 if pose != "share" else 3)
+            p.translate(cloud_x, q.cloud_y)
+            self.hit_cloud = p.worldTransform().inverted()[0]
+            cloud(p, 0, 0, t, pose == "cloud")
+            p.restore()
+        paint(p, "pat" if pose == "empty_pat" else pose, t, age, q)
+        p.restore()

@@ -64,6 +64,8 @@ class DesktopAdapter:
         return bool(self.windows_window()) if sys.platform == "win32" else bool(self.process_ids())
 
     def focus(self):
+        if not self.settings.desktop_processes and not self.settings.desktop_command:
+            return False
         if sys.platform == "win32":
             hwnd = self.windows_window()
             if hwnd:
@@ -89,10 +91,12 @@ class DesktopAdapter:
         raise RuntimeError("请在配置中设置 desktop_command 以打开桌面端")
 
     def open_task(self, task_id):
-        self.open_url(self.settings.task_url.format(id=quote(task_id, safe="")))
+        if self.settings.task_url:
+            self.open_url(self.settings.task_url.format(id=quote(task_id, safe="")))
 
     def new_chat(self):
-        self.open_url(self.settings.new_chat_url)
+        if self.settings.new_chat_url:
+            self.open_url(self.settings.new_chat_url)
 
     def install_shortcut(self, kind, remove=False):
         return install_shortcut(kind.capitalize(), remove)

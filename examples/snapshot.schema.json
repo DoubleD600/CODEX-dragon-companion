@@ -24,9 +24,22 @@
               "running",
               "ready",
               "blocked",
+              "stopped",
+              "unavailable",
               "unknown"
             ]
           },
+          "project": { "type": "string" },
+          "project_key": { "type": "string" },
+          "turn": { "type": "string" },
+          "tools": { "type": "integer", "minimum": 0 },
+          "hiccups": { "type": "integer", "minimum": 0 },
+          "activity": {
+            "enum": ["", "think", "read", "write", "run", "test", "draw", "search", "delegate", "compact", "ask", "oops"]
+          },
+          "activity_at": { "type": "number" },
+          "started_at": { "type": "number" },
+          "completed_at": { "type": "number" },
           "context_used": {
             "type": [
               "integer",
@@ -48,6 +61,7 @@
         "additionalProperties": false
       }
     },
+    "rate_at": { "type": "number" },
     "rate_limits": {
       "type": [
         "object",
@@ -60,6 +74,7 @@
             "null"
           ],
           "properties": {
+            "window_minutes": { "type": "number", "minimum": 0 },
             "used_percent": {
               "type": [
                 "number",
@@ -82,6 +97,7 @@
             "null"
           ],
           "properties": {
+            "window_minutes": { "type": "number", "minimum": 0 },
             "used_percent": {
               "type": [
                 "number",

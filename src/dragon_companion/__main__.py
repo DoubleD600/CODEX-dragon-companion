@@ -1,6 +1,7 @@
 import argparse
 import json
 import logging
+import os
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -16,10 +17,16 @@ def main():
     parser.add_argument("--watch-codex", action="store_true")
     parser.add_argument("--snapshot", action="store_true")
     parser.add_argument("--snapshot-output", type=Path)
+    parser.add_argument("--self-test", metavar="REPORT.json", type=Path,
+                        help="Verify artwork and the renderer without showing a pet or reading conversations")
     parser.add_argument("--install-startup", action="store_true")
     parser.add_argument("--install-shortcut", action="store_true")
     parser.add_argument("--remove-startup", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        from .diagnose import verify
+        return verify(args.self_test)
     directory = config_directory()
     directory.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename=directory / "app.log", level=logging.WARNING,
@@ -46,6 +53,7 @@ def main():
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QApplication
     app = QApplication(sys.argv[:1])
+    app.setApplicationDisplayName("龙龙 · 桌面伙伴")
     app.setQuitOnLastWindowClosed(False)
     if args.watch_codex:
         import subprocess
@@ -77,7 +85,8 @@ def main():
             socket.waitForBytesWritten(1000)
         return
     from .ui import PetWindow
-    window = PetWindow(settings, provider, desktop)
+    prefs = (args.config.with_suffix(".pet.json") if args.config else directory / "companion.json")
+    window = PetWindow(settings, provider, desktop, prefs)
     QLocalServer.removeServer(socket_name)
     server = QLocalServer()
     server.listen(socket_name)

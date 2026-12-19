@@ -10,6 +10,15 @@ class Task:
     context_used: int | None = None
     context_window: int | None = None
     updated_at: float = 0
+    activity: str = ""
+    project: str = ""
+    project_key: str = ""
+    turn: str = ""
+    tools: int = 0
+    hiccups: int = 0
+    started_at: float = 0
+    activity_at: float = 0
+    completed_at: float = 0
 
     @property
     def context_percent(self):
@@ -23,6 +32,7 @@ class Snapshot:
     tasks: list[Task] = field(default_factory=list)
     rate_limits: dict | None = None
     error: str | None = None
+    rate_at: float = 0
 
 
 class TaskProvider(Protocol):

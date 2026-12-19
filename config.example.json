@@ -3,7 +3,7 @@
   "data_root": "",
   "database": "",
   "snapshot_file": "",
-  "refresh_seconds": 4,
+  "refresh_seconds": 1.5,
   "scale": 1,
   "font_family": "",
   "desktop_processes": [
@@ -13,5 +13,9 @@
   "desktop_command": [],
   "task_url": "codex://threads/{id}",
   "new_chat_url": "codex://threads/new",
-  "hover_delay_ms": 350
+  "hover_delay_ms": 380,
+  "chatter": "normal",
+  "sleep_seconds": 480,
+  "sound": false,
+  "reduced_motion": false
 }

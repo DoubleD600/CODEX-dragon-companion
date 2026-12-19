@@ -2,8 +2,13 @@
   "tasks": [
     {
       "id": "demo",
-      "title": "整理项目与发行版",
+      "title": "测试棉花糖飞船的着陆程序",
       "state": "running",
+      "activity": "test",
+      "project": "云朵港",
+      "project_key": "demo-cloudport",
+      "turn": "demo-round-1",
+      "tools": 3,
       "context_used": 24000,
       "context_window": 200000,
       "updated_at": 0
@@ -11,10 +16,12 @@
   ],
   "rate_limits": {
     "primary": {
-      "used_percent": 28
+      "used_percent": 28,
+      "window_minutes": 300
     },
     "secondary": {
-      "used_percent": 16
+      "used_percent": 16,
+      "window_minutes": 10080
     }
   }
 }

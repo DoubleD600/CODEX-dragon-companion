@@ -1,16 +1,27 @@
-"""Qt translucent renderer, independent from provider and desktop implementation."""
+"""Transparent Qt desktop pet, artwork hit regions and local event polling."""
 import logging
-import math
 import time
+from collections import deque
+from math import exp
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QPoint, QPointF, QRectF, QRunnable, QThreadPool, QTimer, Qt, Signal
-from PySide6.QtGui import QColor, QCursor, QFont, QFontDatabase, QFontMetricsF, QIcon, QImage, QPainter, QPainterPath, QPen, QPolygonF
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon, QWidget
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QRunnable, QThreadPool, QTimer, Qt, Signal
+from PySide6.QtGui import QCursor, QFont, QFontDatabase, QIcon, QPainter
+from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon, QToolTip, QWidget
 
+from . import chime, menus
+from .layout import arrange
+from .mind import Mind
 from .models import Snapshot
+from .motion import clamp
+from .panel import PAGE, Panel
+from .preferences import read_prefs, save_prefs
+from .rig import Rig
+from .skins import SKINS, COSTUMES
 
-WIDTH, PET_HEIGHT, COLLAPSED_HEIGHT, HEIGHT = 380, 208, 238, 560
+SHOWCASE = ("wave", "turn", "pat", "horn", "cloud", "rain", "snack", "share", "read", "write",
+            "test", "search", "draw", "swamped", "oops", "proud", "hum", "stretch", "tea", "sleep", "wake")
+QUOTA_SHOW = ("drool", "flop", "drool_turn", "wipe", "bowl", "dry_feed", "empty_pat", "proud")
 
 
 class WorkerSignals(QObject):
@@ -32,54 +43,70 @@ class SnapshotWorker(QRunnable):
 
 
 class PetWindow(QWidget):
-    def __init__(self, settings, provider, desktop):
+    def __init__(self, settings, provider, desktop, prefs_path=None):
         super().__init__()
         self.settings, self.provider, self.desktop = settings, provider, desktop
-        self.setWindowTitle("Dragon Companion")
+        self.prefs_path = prefs_path
+        prefs = read_prefs(prefs_path)
+        self.setWindowTitle("龙龙 · Dragon Companion")
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setMouseTracking(True)
-        self.scale = min(1.8, max(0.7, settings.scale))
-        self.hovered = self.on_sprite = False
-        self.expanded = True
-        self.leave_at = None
-        self.reaction_until = 0
-        self.frame = 0
-        self.animation_at = time.monotonic()
-        self.state = "idle"
-        self.snapshot = Snapshot()
+        self.zoom = clamp(prefs.get("scale", settings.scale), .7, 1.8)
+        self.reduced = prefs.get("reduced_motion", settings.reduced_motion)
+        self.sound = prefs.get("sound", settings.sound)
+        self.dock = prefs.get("dock", True)
+        self.expanded = self.hovered = self.on_sprite = False
+        self.leave_at = self.enters = None
+        self.page = 0
+        self.theater = False
+        self.program = SHOWCASE
+        self.showcase_index = 0
         self.actions = []
-        self.drag_offset = self.press_point = self.resize_origin = None
-        self.press_sprite = False
+        self.press_point = self.drag_anchor = self.resize_origin = self.press_zone = None
+        self.dragging = self.held = self.rubbed = False
+        self.direction = self.speed = self.dock_offset = self.rub_dist = 0
+        self.flips = deque(maxlen=8)
         self.quitting = self.busy = False
+        self.prev_tick = self.now = time.monotonic()
+        self.last_look = self.last_tick_pose = None
+        self.frame_time = None  # deterministic offscreen renderer / tests
+        self.mind = Mind(settings, self.now)
+        self.mind.level = prefs.get("chatter", settings.chatter)
+        if "scope" in prefs:
+            self.mind.focus(prefs["scope"], prefs["key"], self.now, False)
+            if hasattr(self.provider, "set_focus"):
+                self.provider.set_focus(self.mind.scope, self.mind.key)
+        self.rig = Rig(skin=prefs.get("skin", "longlong"))
+        self.rig.friend = prefs.get("friend", False)
+        self.rig.costume = prefs.get("costume", "")
+        self.peek_until = 0
         self.assets = Path(__file__).parent / "assets"
-        self.frames = {}
-        for state in ("idle", "running", "waiting", "failed", "review"):
-            images = [QImage(str(path)).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-                      for path in sorted((self.assets / state).glob("*.png"))]
-            if not images or any(image.isNull() for image in images):
-                raise RuntimeError(f"Skin assets missing or invalid: {state}")
-            self.frames[state] = images
+        self.fonts = {}
         for font_path in (self.assets / "fonts").glob("*.ttf"):
             QFontDatabase.addApplicationFont(str(font_path))
         available = set(QFontDatabase.families())
-        choices = [settings.font_family, "Microsoft YaHei UI", "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Segoe UI", "Sans Serif"]
-        self.family = next((family for family in choices if family in available), QApplication.font().family())
-        QApplication.setFont(self.font())
-        self.icon = QIcon(str(self.assets / "app.ico"))
+        choices = [settings.font_family, "Microsoft YaHei UI", "Noto Sans SC", "Noto Sans CJK SC",
+                   "PingFang SC", "Segoe UI", "Sans Serif"]
+        self.family = next((f for f in choices if f in available), QApplication.font().family())
+        self.icon = QIcon(str(self.assets / "longlong" / "longlong.ico"))
         self.setWindowIcon(self.icon)
-        self.move(90, 90)
-        self.ensure_geometry()
-        self.menu = self.make_menu(False)
+        self.anchor = QPoint(prefs["x"], prefs["y"]) if "x" in prefs else self.default_position()
+        self.pointer = QPointF(-1000, -1000)
+        self.box = None
+        self.menu = menus.main_menu(self)
+        self.focus_menu = menus.base_menu(self)
+        self.tray_menu = menus.main_menu(self, True)
         self.tray = QSystemTrayIcon(self.icon, self)
-        self.tray.setToolTip("Dragon Companion")
-        self.tray.setContextMenu(self.make_menu(True))
+        self.tray.setToolTip("龙龙 · 桌面伙伴")
+        self.tray.setContextMenu(self.tray_menu)
         self.tray.activated.connect(self.tray_activated)
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.tray.show()
-        else:
-            logging.warning("System tray unavailable; use desktop context menu to exit")
+        self.ensure_geometry()
         self.timer = QTimer(self)
+        self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.timeout.connect(self.tick)
         self.timer.start(33)
         self.refresh_timer = QTimer(self)
@@ -87,35 +114,48 @@ class PetWindow(QWidget):
         self.refresh_timer.start(round(settings.refresh_seconds * 1000))
         self.refresh()
 
-    def make_menu(self, tray):
-        menu = QMenu(self)
-        menu.setWindowFlag(Qt.WindowType.FramelessWindowHint)
-        menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        menu.setStyleSheet("QMenu{background:#fcfbff;color:#554862;border:1px solid #e3dced;border-radius:12px;padding:6px;}"
-                           "QMenu::item{padding:8px 18px;}QMenu::item:selected{background:#ede6f7;border-radius:6px;}")
-        if tray:
-            menu.addAction("显示桌宠", self.show_pet)
-        menu.addAction("隐藏界面", self.hide)
-        menu.addAction("打开 CODEX 界面", lambda: self.safe(self.desktop.focus))
-        menu.addSeparator()
-        menu.addAction("退出", self.quit_app)
-        return menu
+    def font(self, pixels=13, bold=False):
+        key = pixels, bold
+        if key not in self.fonts:
+            font = QFont(self.family)
+            font.setPixelSize(pixels)
+            font.setWeight(QFont.Weight.DemiBold if bold else QFont.Weight.Normal)
+            font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
+            self.fonts[key] = font
+        return self.fonts[key]
+
+    def save(self):
+        save_prefs(self.prefs_path, dict(scale=round(self.zoom, 3), sound=self.sound, reduced_motion=self.reduced,
+                   chatter=self.mind.level, x=self.anchor.x(), y=self.anchor.y(), scope=self.mind.scope,
+                   key=self.mind.key, dock=self.dock, skin=self.rig.skin,
+                   friend=self.rig.friend, costume=self.rig.costume))
 
     def safe(self, action):
         try:
             action()
         except Exception as exc:
             logging.exception("Desktop action failed")
-            QMessageBox.warning(self, "Dragon Companion", str(exc))
+            QMessageBox.warning(self, "龙龙 · 桌面伙伴", str(exc))
+
+    def default_position(self):
+        area = QApplication.primaryScreen().availableGeometry()
+        return QPoint(area.right() - round(189 * self.zoom), area.bottom() - round(197 * self.zoom))
+
+    def reset_position(self):
+        self.anchor = self.default_position()
+        self.dock_offset = 0
+        self.show_pet()
+        self.save()
 
     def tray_activated(self, reason):
         if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
             self.show_pet()
 
     def show_pet(self):
-        self.hovered = self.on_sprite = False
+        self.dock_offset = 0
+        self.mind.last_touch = self.clock()
         self.ensure_geometry()
-        self.show()
+        self.showNormal()
         self.raise_()
         self.update()
 
@@ -124,6 +164,7 @@ class PetWindow(QWidget):
         self.timer.stop()
         self.refresh_timer.stop()
         self.tray.hide()
+        self.save()
         self.close()
         QApplication.quit()
 
@@ -134,52 +175,26 @@ class PetWindow(QWidget):
             self.hide()
             event.ignore()
 
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.WindowStateChange and self.isMinimized():
+            self.hide()
+
+    def clock(self):
+        return self.frame_time if self.frame_time is not None else time.monotonic()
+
+    def speaking(self):
+        return bool(self.mind.action.text and self.clock() < self.mind.action.until and not self.dragging)
+
     def ensure_geometry(self):
-        height = HEIGHT if self.hovered and self.expanded else COLLAPSED_HEIGHT if self.hovered else PET_HEIGHT
-        screen = QApplication.screenAt(self.pos() + QPoint(round(190 * self.scale), round(104 * self.scale))) or QApplication.primaryScreen()
-        area = screen.availableGeometry().adjusted(8, 8, -8, -8)
-        self.scale = min(self.scale, area.width() / WIDTH, area.height() / height)
-        width_px, height_px = round(WIDTH * self.scale), round(height * self.scale)
-        self.resize(width_px, height_px)
-        x = max(area.left(), min(self.x(), area.right() + 1 - width_px))
-        y = max(area.top(), min(self.y(), area.bottom() + 1 - height_px))
-        self.move(x, y)
-
-    def current_state(self):
-        return "waiting" if time.monotonic() < self.reaction_until else "review" if self.on_sprite else self.state
-
-    def image(self):
-        frames = self.frames[self.current_state()]
-        return frames[self.frame % len(frames)]
-
-    def sprite_hit(self, point):
-        x, y = point.x() / self.scale - 94, point.y() / self.scale
-        image = self.image()
-        if 0 <= x < 192 and 0 <= y < 208:
-            return image.pixelColor(round(x * (image.width() - 1) / 192), round(y * (image.height() - 1) / 208)).alpha() > 64
-        return False
-
-    def tick(self):
-        if not self.isVisible():
-            return
-        now = time.monotonic()
-        point = self.mapFromGlobal(QCursor.pos())
-        self.on_sprite = self.sprite_hit(point)
-        inside = self.on_sprite or (self.hovered and self.rect().contains(point)) or self.drag_offset is not None or self.resize_origin is not None or self.menu.isVisible()
-        if inside:
-            self.leave_at = None
-            if not self.hovered:
-                self.hovered = True
-                self.ensure_geometry()
-        elif self.hovered:
-            self.leave_at = self.leave_at or now
-            if (now - self.leave_at) * 1000 >= self.settings.hover_delay_ms:
-                self.hovered = self.on_sprite = False
-                self.ensure_geometry()
-        if now - self.animation_at >= 0.19:
-            self.frame += 1
-            self.animation_at = now
-        self.update()
+        screen = QApplication.screenAt(self.anchor) or QApplication.primaryScreen()
+        self.box = arrange(screen.availableGeometry(), self.anchor, self.zoom, self.hovered or self.expanded,
+                           self.expanded, self.speaking())
+        self.anchor = self.box.anchor
+        self.scale = self.box.scale
+        if self.geometry() != self.box.bounds:
+            self.setGeometry(self.box.bounds)
+            self.actions = []
 
     def refresh(self):
         if self.busy or self.quitting:
@@ -193,163 +208,382 @@ class PetWindow(QWidget):
         self.busy = False
         if self.quitting:
             return
-        self.snapshot = snapshot
-        self.state = "failed" if any(task.state == "blocked" for task in snapshot.tasks) else "running" if any(task.state == "running" for task in snapshot.tasks) else "idle"
+        self.mind.ingest(snapshot, self.clock(), time.time())
+        self.page = min(self.page, max(0, (len(self.mind.tasks) - 1) // PAGE))
         self.update()
 
-    def font(self, pixels=13, bold=False):
-        font = QFont(self.family)
-        font.setPixelSize(pixels)
-        font.setWeight(QFont.Weight.DemiBold if bold else QFont.Weight.Normal)
-        font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
-        return font
+    def set_focus(self, scope, key):
+        self.stop_showcase()
+        self.mind.focus(scope, key, self.clock())
+        if hasattr(self.provider, "set_focus"):
+            self.provider.set_focus(scope, key)
+        self.page = 0
+        self.save()
+        self.refresh()
+        self.show_pet()
 
-    def paintEvent(self, _event):
-        painter = QPainter(self)
-        painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform | QPainter.RenderHint.TextAntialiasing)
-        painter.scale(self.scale, self.scale)
-        now = time.monotonic()
-        offset = 2 * math.sin(now * 5.5) if self.on_sprite else 0
-        painter.drawImage(QRectF(94, max(0, offset), 192, 208), self.image())
-        self.actions = []
+    def set_chatter(self, level):
+        self.mind.level = level
+        self.mind.play("wave", self.clock(), level)
+        self.save()
+        self.show_pet()
 
-        def card(rect, fill="#ffffff", radius=14, action=None, border="#e6deef"):
-            painter.setPen(QPen(QColor(border), 0.8))
-            painter.setBrush(QColor(fill))
-            painter.drawRoundedRect(rect, radius, radius)
-            if action:
-                self.actions.append((rect, action))
+    def start_focus(self, minutes):
+        self.stop_showcase()
+        now = self.clock()
+        self.mind.focus_until = (now + 60 * minutes) if minutes else 0
+        self.mind.play("wink", now, "timer" if minutes else "break")
+        self.show_pet()
 
-        def text(x, y, value, size=13, color="#655570", bold=False, width=320):
-            painter.setPen(QColor(color))
-            painter.setFont(self.font(size, bold))
-            painter.drawText(QRectF(x, y, width, 24), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, value)
+    def toggle(self, key):
+        setattr(self, key, not getattr(self, key))
+        if key == "sound" and self.sound:
+            chime.play("cloud")
+        self.save()
+        self.update()
 
-        if now < self.reaction_until:
-            y = 25 - (0.85 - (self.reaction_until - now)) * 15
-            heart = QPainterPath(QPointF(258, y + 17))
-            heart.cubicTo(237, y + 4, 252, y - 3, 258, y + 5)
-            heart.cubicTo(264, y - 3, 279, y + 4, 258, y + 17)
-            painter.setPen(QPen(QColor("#c89bd3"), 1.3))
-            painter.setBrush(QColor("#f0deee"))
-            painter.drawPath(heart)
-        if not self.hovered:
+    def set_skin(self, skin, costume=""):
+        if skin not in SKINS or (costume and costume not in COSTUMES):
             return
-        card(QRectF(301, 8, 33, 31), action=self.hide, radius=15)
-        text(310, 11, "−", 21)
-        card(QRectF(340, 8, 33, 31), action=self.hide, radius=15)
-        text(348, 11, "×", 20)
-        card(QRectF(14, 210, 124, 27), action=self.toggle_panel, radius=13)
-        text(42, 211, "活动面板", 12)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#9b8ca9"))
-        painter.drawPolygon(QPolygonF([QPointF(25, 221 if self.expanded else 225),
-                                      QPointF(34, 221 if self.expanded else 225),
-                                      QPointF(29.5, 227 if self.expanded else 219)]))
-        if self.expanded:
-            # Painted vector geometry retains fractional alpha at rounded corners.
-            card(QRectF(12, 242, 356, 306), "#faf8fd", 21)
-            text(27, 250, "用量概览", 18, bold=True)
-            card(QRectF(251, 249, 103, 27), "#eee6f9", 13, lambda: self.safe(self.desktop.new_chat))
-            text(261, 250, "＋ 新建对话", 12)
-            card(QRectF(24, 282, 332, 80))
-            if self.snapshot.error:
-                text(35, 301, self.snapshot.error, 11, "#b77b86", width=310)
-            elif self.snapshot.rate_limits:
-                from datetime import datetime
-                for y, key, label, color in [(287, "primary", "5 小时", "#b499d6"), (321, "secondary", "7 天", "#8ecfc0")]:
-                    part = self.snapshot.rate_limits.get(key) or {}
-                    value = part.get("used_percent")
-                    text(35, y, label, 12)
-                    text(102, y, f"已用 {value:.0f}%" if isinstance(value, (int, float)) else "暂无数据", 12)
-                    if part.get("resets_at"):
-                        text(235, y, "重置 " + datetime.fromtimestamp(part["resets_at"]).strftime("%m-%d %H:%M"), 10, "#9b8ca9")
-                    bar = QRectF(35, y + 27, 309, 5)
-                    painter.setPen(Qt.PenStyle.NoPen)
-                    painter.setBrush(QColor("#eee8f3"))
-                    painter.drawRoundedRect(bar, 2.5, 2.5)
-                    if isinstance(value, (int, float)) and value > 0:
-                        painter.setBrush(QColor(color))
-                        painter.drawRoundedRect(QRectF(bar.x(), bar.y(), 309 * max(0, min(100, value)) / 100, 5), 2.5, 2.5)
-            else:
-                text(35, 303, "用量数据暂不可用", 12, "#9b8ca9")
-            text(27, 369, "活动任务", 18, bold=True)
-            text(291, 370, "点击打开", 11, "#9b8ca9")
-            active = [task for task in self.snapshot.tasks if task.state in ("running", "ready", "blocked")]
-            active.sort(key=lambda task: ({"blocked": 0, "running": 1, "ready": 2}[task.state], -task.updated_at))
-            for index, task in enumerate(active[:4]):
-                y = 398 + index * 29
-                card(QRectF(24, y, 332, 26), action=lambda task_id=task.id: self.safe(lambda: self.desktop.open_task(task_id)), radius=10)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor({"running": "#8ecfc0", "ready": "#b9a4d0", "blocked": "#dc9aaa"}[task.state]))
-                painter.drawEllipse(QRectF(35, y + 9, 7, 7))
-                title = QFontMetricsF(self.font(11)).elidedText(task.title, Qt.TextElideMode.ElideRight, 245)
-                text(49, y + 1, title, 11)
-                if task.context_percent is not None:
-                    text(307, y + 1, f"约{task.context_percent}%", 10, "#9b8ca9")
-            if not active:
-                text(35, 407, "当前没有活动任务", 12, "#9b8ca9")
-            text(27, 521, "上下文占用为估算值", 11, "#aa9bb5")
-            self.actions.append((QRectF(280, 521, 55, 25), self.refresh))
-            text(283, 521, "刷新", 12, "#897698")
-            self.grip = QRectF(340, 518, 27, 26)
-            grip_x, grip_y = 354, 536
-        else:
-            card(QRectF(335, 210, 33, 27), radius=13)
-            self.grip = QRectF(335, 210, 33, 27)
-            grip_x, grip_y = 354, 228
-        pen = QPen(QColor("#b1a0c4"), 1.7)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(pen)
-        for inset in (0, 6):
-            painter.drawLine(QPoint(grip_x - inset, grip_y), QPoint(grip_x + 7, grip_y - 7 - inset))
+        self.stop_showcase()
+        self.rig.skin, self.rig.costume = skin, costume
+        self.rig.motion.pose = ""
+        self.rig.hit_art = None
+        now = self.clock()
+        self.mind.manual_nap = self.mind.asleep = False
+        self.mind.play("idle", now, "outfit", seconds=3.8,
+                       text=None if costume else f"「{SKINS[skin]}」换好啦。", reply="pat")
+        self.save()
+        self.show_pet()
 
-    def toggle_panel(self):
-        self.expanded = not self.expanded
+    def toggle_friend(self):
+        self.rig.friend = not self.rig.friend
+        if self.rig.friend:
+            self.act("cloud")
+        else:
+            self.mind.dismiss(self.clock())
+        self.save()
+        self.update()
+
+    def resize_pet(self, zoom, persist=True):
+        self.zoom = clamp(zoom, .7, 1.8)
+        self.ensure_geometry()
+        self.update()
+        if persist:
+            self.save()
+
+    def open_panel(self, visible):
+        self.expanded = visible
+        self.hovered = True
+        self.leave_at = None
+        self.show_pet()
+
+    def stop_showcase(self):
+        if self.theater:
+            self.theater = False
+            self.mind.dismiss(self.clock())
+
+    def next_pose(self):
+        if self.showcase_index >= len(self.program):
+            self.stop_showcase()
+            return
+        pose = self.program[self.showcase_index]
+        self.showcase_index += 1
+        kind = ("recharged" if self.program is QUOTA_SHOW and pose=="proud" else
+                "morning" if pose=="wave" else "hold" if pose=="hug" else pose)
+        self.mind.play(pose, self.clock(), kind,
+                       seconds=5.3 if pose in ("turn","drool_turn","wipe","bowl") else 3.8,
+                       reply="next", priority=4)
+
+    def toggle_showcase(self, quota=False):
+        program = QUOTA_SHOW if quota else SHOWCASE
+        stop = self.theater and self.program is program
+        self.stop_showcase()
+        if not stop:
+            self.program = program
+            self.theater = True
+            self.showcase_index = 0
+            self.next_pose()
+            self.show_pet()
+
+    def quota_preview(self):
+        self.toggle_showcase(True)
+
+    def act(self, cmd):
+        self.stop_showcase()
+        if not self.isVisible():
+            self.show_pet()
+        self.mind.touch(cmd, self.clock())
+        if self.sound:
+            chime.play(cmd if cmd in chime.NOTES else "boop")
         self.ensure_geometry()
         self.update()
 
+    def handle(self, cmd, data=None):
+        if cmd == "open":
+            self.safe(lambda: self.desktop.open_task(data))
+        elif cmd == "reply":
+            action, target = data
+            if action == "open" and target:
+                self.handle("open", target)
+                self.mind.dismiss(self.clock())
+            elif action == "next" and self.theater:
+                self.next_pose()
+            elif action == "limits":
+                self.mind.dismiss(self.clock())
+                self.open_panel(True)
+            else:
+                self.act(action)
+        elif cmd == "menu":
+            self.menu.popup(QCursor.pos())
+        elif cmd == "panel":
+            self.open_panel(not self.expanded)
+        elif cmd == "page":
+            self.page = clamp(self.page + data, 0, max(0, (len(self.mind.tasks) - 1) // PAGE))
+        elif cmd in ("pin", "scope"):
+            menus.popup_focus(self, data or self.mind.current)
+        elif cmd == "auto":
+            self.set_focus("auto", "")
+        elif cmd == "refresh":
+            self.refresh()
+        elif cmd == "new":
+            self.safe(self.desktop.new_chat)
+        elif cmd == "timer":
+            self.start_focus(0 if self.mind.focus_until else 25)
+        elif cmd == "dismiss":
+            self.stop_showcase()
+            self.mind.dismiss(self.clock())
+        else:
+            self.act(cmd)
+        self.update()
+
+    def hit(self, point):
+        return self.rig.hit(QPointF(point))
+
+    def sprite_hit(self, point):
+        return bool(self.hit(point))
+
+    def target(self, point):
+        logical = QPointF(point) / self.scale
+        return next((entry for entry in self.actions if entry[0].contains(logical)), None)
+
+    def current_state(self):
+        if self.dragging:
+            return "flop" if self.mind.quota.empty else "lift"
+        return self.mind.pose(self.clock())
+
+    def tick(self):
+        if self.quitting:
+            return
+        if not self.isVisible():
+            if self.timer.interval() != 500:
+                self.timer.setInterval(500)
+            return
+        now = self.clock()
+        delta = clamp(now - self.prev_tick, 0, .16)
+        self.prev_tick = now
+        point = self.mapFromGlobal(QCursor.pos())
+        self.pointer = QPointF(point) / self.scale
+        self.on_sprite = self.sprite_hit(point)
+        if self.press_point is not None and not self.dragging and not self.held and now - self.pressed_at > .62:
+            self.held = True
+            self.act("rub" if self.press_zone == "head" else "hug")
+        if self.theater and self.mind.action.until <= now:
+            self.next_pose()
+        self.mind.tick(now, time.time())
+        if self.last_tick_pose is not self.mind.action:
+            self.last_tick_pose = self.mind.action
+            if self.sound and self.mind.action.priority == 2 and self.mind.action.text:
+                chime.play("oops" if self.mind.action.pose in ("oops", "ask", "drool") else
+                           "break" if self.mind.action.kind == "break" else "done")
+        menu_open = self.menu.isVisible() or self.focus_menu.isVisible()
+        on_control = ((self.hovered and self.box.bar.adjusted(-6, -12, 6, 12).contains(self.pointer)) or
+                      (self.expanded and self.box.panel.adjusted(-14, -12, 14, 12).contains(self.pointer)) or
+                      (self.speaking() and self.box.bubble.contains(self.pointer)))
+        inside = (self.on_sprite or on_control or self.press_point is not None or self.resize_origin or menu_open)
+        if inside:
+            self.leave_at = None
+            self.enters = self.enters or now
+            if self.on_sprite and (now - self.enters) * 1000 >= self.settings.hover_delay_ms and not self.dragging:
+                self.hovered = True
+        else:
+            self.enters = None
+            self.leave_at = self.leave_at or now
+            if now - self.leave_at > (2.1 if self.expanded else .7):
+                self.hovered = self.expanded = False
+        if self.dragging:
+            self.speed *= exp(-delta * 6)
+        self.ensure_geometry()
+        # A sleeping or parked pet peeks back out when the cursor approaches.
+        edge = self.box.edge
+        parked = (self.dock and edge and not self.mind.quota.empty and not self.reduced and not inside and not self.hovered
+                  and not self.mind.busy and not self.speaking() and now - self.mind.last_touch > 10)
+        if parked:
+            near_edge = self.box.stage.adjusted(-18, -15, 18, 15).contains(self.pointer)
+            parked = not near_edge
+        if self.rig.edge and not parked and edge and not self.mind.busy:
+            self.peek_until = now + .8
+        self.rig.edge = edge if parked else 0
+        self.rig.edge_peek = edge if now < self.peek_until and not self.press_point and not self.speaking() else 0
+        aim = (109 if self.rig.skin == "crosspet" else 148) * edge if parked else 0
+        if self.rig.edge_peek and self.rig.skin == "crosspet":
+            aim = 88 * edge
+        self.dock_offset += (aim - self.dock_offset) * (1 - exp(-delta * 8))
+        if abs(self.dock_offset - aim) < .5:
+            self.dock_offset = aim
+        item = self.target(point)
+        shape = (Qt.CursorShape.ClosedHandCursor if self.dragging else
+                 Qt.CursorShape.SizeFDiagCursor if self.resize_origin or item and item[1] == "resize" else
+                 Qt.CursorShape.PointingHandCursor if self.on_sprite or item else Qt.CursorShape.ArrowCursor)
+        if self.cursor().shape() != shape:
+            self.setCursor(shape)
+        interval = (100 if self.reduced and not inside else 25 if self.dragging or self.on_sprite else
+                    70 if self.mind.asleep or parked else 42 if self.current_state() in ("idle","drool") else 33)
+        if self.timer.interval() != interval:
+            self.timer.setInterval(interval)
+        self.update()
+
+    def gaze(self):
+        pt = self.pointer - self.box.origin - QPointF(160 + self.dock_offset, 127)
+        if pt.manhattanLength() > 920:
+            return 0, 0
+        return clamp(pt.x() / 150, -1, 1), clamp(pt.y() / 130, -1, 1)
+
+    def draw(self, p, now):
+        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform |
+                         QPainter.RenderHint.TextAntialiasing)
+        p.scale(self.scale, self.scale)
+        p.save()
+        p.translate(self.box.origin + QPointF(self.dock_offset, 0))
+        pose = self.current_state()
+        a = self.mind.action
+        pressed = self.press_point is not None and not self.held and not self.dragging
+        self.rig.paint(p, pose, now, self.gaze(), speaking=now - a.since if self.speaking() else -1,
+                       pressed=pressed, swing=self.speed if self.dragging else 0, reduced=self.reduced,
+                       kind=a.kind if now < a.until else "")
+        p.restore()
+        panel = Panel(self, p, now, self.pointer)
+        if self.speaking():
+            panel.bubble(self.box.bubble, self.box.above)
+        if self.hovered or self.expanded:
+            panel.toolbar(self.box.bar)
+        if self.expanded:
+            panel.task_panel(self.box.panel)
+        self.actions = panel.actions
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        try:
+            self.draw(p, self.clock())
+        finally:
+            p.end()
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip and hasattr(self, "actions"):
+            target = self.target(event.pos())
+            if target and target[3]:
+                QToolTip.showText(event.globalPos(), target[3], self)
+                return True
+        return super().event(event)
+
+    def mouseDoubleClickEvent(self, event):
+        self.mousePressEvent(event)
+
     def mousePressEvent(self, event):
-        point = event.position() / self.scale
-        if event.button() == Qt.MouseButton.RightButton and self.sprite_hit(event.position()):
+        if event.button() == Qt.MouseButton.RightButton:
             self.menu.popup(event.globalPosition().toPoint())
             return
         if event.button() != Qt.MouseButton.LeftButton:
             return
-        if self.hovered and getattr(self, "grip", QRectF()).contains(point):
-            self.resize_origin = (event.globalPosition(), self.scale)
+        target = self.target(event.position())
+        if target:
+            _, cmd, data, _ = target
+            if cmd == "resize":
+                self.resize_origin = event.globalPosition(), self.zoom
+            else:
+                self.handle(cmd, data)
             return
-        for rect, action in self.actions:
-            if rect.contains(point):
-                action()
-                return
-        if self.sprite_hit(event.position()):
-            self.press_sprite = True
-            self.press_point = event.globalPosition()
-            self.drag_offset = event.globalPosition() - self.pos()
+        zone = self.hit(event.position())
+        if not zone:
+            return
+        self.stop_showcase()
+        self.press_point = self.last_move = event.globalPosition()
+        self.last_drag_at = self.pressed_at = self.clock()
+        self.press_zone = zone
+        self.drag_anchor = QPoint(self.anchor)
+        self.flips.clear()
+        self.held = self.dragging = False
+        self.speed = self.rub_dist = self.direction = 0
+        self.turn_x = self.press_point.x()
+        self.update()
 
     def mouseMoveEvent(self, event):
+        pos = event.globalPosition()
         if self.resize_origin:
             origin, scale = self.resize_origin
-            delta = event.globalPosition() - origin
+            delta = pos - origin
             change = delta.x() if abs(delta.x()) > abs(delta.y()) else delta.y()
-            self.scale = max(0.7, min(1.8, scale + change / WIDTH))
-            self.ensure_geometry()
-        elif self.drag_offset is not None:
-            self.move((event.globalPosition() - self.drag_offset).toPoint())
-            self.ensure_geometry()
-        elif self.hovered and getattr(self, "grip", QRectF()).contains(event.position() / self.scale):
-            self.setCursor(Qt.CursorShape.SizeFDiagCursor)
-        else:
-            self.unsetCursor()
+            self.resize_pet(scale + change / 350, False)
+        elif self.press_point is not None:
+            now = self.clock()
+            delta = pos - self.press_point
+            stride = pos - self.last_move
+            self.rub_dist += stride.manhattanLength()
+            if not self.dragging and delta.manhattanLength() > (38 if self.held else 7):
+                self.dragging = True
+                self.hovered = self.expanded = False
+                self.mind.dismiss(now)
+                self.dock_offset = 0
+            if self.dragging:
+                travel = pos.x() - self.turn_x
+                direction = 1 if travel > 0 else -1
+                if abs(travel) > 29 * self.scale:
+                    if self.direction and direction != self.direction:
+                        self.flips.append(now)
+                    self.turn_x, self.direction = pos.x(), direction
+                self.speed = clamp(stride.x() / max(.012, now - self.last_drag_at), -950, 950)
+                self.anchor = self.drag_anchor + delta.toPoint()
+                self.ensure_geometry()
+            self.last_drag_at, self.last_move = now, pos
+            self.update()
 
     def mouseReleaseEvent(self, event):
-        if self.press_sprite and self.press_point is not None and (event.globalPosition() - self.press_point).manhattanLength() < 7:
-            self.reaction_until = time.monotonic() + 0.85
-            self.frame = 0
-        self.drag_offset = self.resize_origin = self.press_point = None
-        self.press_sprite = False
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        if self.resize_origin:
+            self.resize_origin = None
+            self.save()
+        if self.press_point is None:
+            return
+        zone = self.press_zone
+        self.press_point = self.press_zone = self.drag_anchor = None
+        if self.dragging:
+            self.dragging = False
+            shaken = sum(self.clock() - at < 1.55 for at in self.flips) >= 3
+            self.act("shake" if shaken else "drop")
+            self.save()
+        elif not self.held:
+            self.act("rub" if zone == "head" and self.rub_dist > 22 else zone)
+        self.held = False
+        self.update()
+
+    def wheelEvent(self, event):
+        step = 1 if event.angleDelta().y() > 0 else -1
+        if self.expanded and self.box.panel.contains(event.position() / self.scale) and not (
+                event.modifiers() & Qt.KeyboardModifier.ControlModifier):
+            self.handle("page", -step)
+        elif self.sprite_hit(event.position()) or event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            self.resize_pet(self.zoom + step * .05)
+        else:
+            event.ignore()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:
-            self.hide()
+            if self.theater:
+                self.stop_showcase()
+            elif self.expanded:
+                self.open_panel(False)
+            else:
+                self.hide()
+        else:
+            super().keyPressEvent(event)
