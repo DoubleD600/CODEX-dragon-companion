@@ -16,7 +16,8 @@ MODEL = SRC / "assets" / "models" / "Longlong"
 VERSION = runpy.run_path(str(SRC / "__init__.py"))["__version__"]
 DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
         "RELEASE_NOTES.md", "config.example.json", "VALIDATION.md",
-        "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md",
+        "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md", "docs/MACOS.md",
+        "docs/SHA256SUMS-macOS.txt",
         "docs/media/live2d.webp", "docs/media/angles.png", "docs/media/expressions.png",
         "docs/media/mission.png", "docs/media/quota.webp", "docs/media/nickname.png",
         "docs/media/codex-pet.webp",
@@ -25,7 +26,7 @@ CODE = ("launcher.py", "dragon-companion.spec", "Preview-Longlong.cmd", ".gitign
         "longlong-preview.png", "docs/media/longlong.webp", "docs/media/wipe.png", "docs/media/bowl.png",
         "pyproject.toml", "requirements-build.txt", "preview.png", "ui-preview.png",
         ".github/workflows/ci.yml", ".github/workflows/macos.yml",
-        "docs/MACOS.md", "scripts/crosspet-v1.3.10.json")
+        "scripts/crosspet-v1.3.10.json")
 
 
 def tree(folder):

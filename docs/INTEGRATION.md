@@ -20,8 +20,8 @@
 | `chatter` | `"normal"` | `quiet` 只回应互动，`normal` 偶尔搭话，`lively` 更主动 |
 | `pet_name` | `"龙龙"` | 名字会先去掉首尾空白，按 Unicode NFC 规范化。1 至 12 个码点，需包含可见字符 |
 | `skin` | `"live2d"` | `live2d` 模型、`longlong` 原画、`crosspet` 白龙动作集、`classic` 初版 |
-| `reduced_motion`、`sound`、`tts` | `false` | 依次为减少动态效果、Windows 轻提示音、本机台词朗读。均使用 JSON 布尔值 |
-| `desktop_processes` | `["ChatGPT.exe","Codex.exe"]` | 识别桌面窗口的进程名 |
+| `reduced_motion`、`sound`、`tts` | `false` | 依次为减少动态效果、轻提示音、本机台词朗读。均使用 JSON 布尔值 |
+| `desktop_processes` | Windows 为 `["ChatGPT.exe","Codex.exe"]`，Mac 为 `["Codex","ChatGPT"]` | 识别桌面窗口的进程名，Mac 还会按此顺序尝试唤起应用 |
 | `desktop_command` | `[]` | 自定义启动命令的参数数组。只使用自己信任的可执行文件 |
 | `task_url`、`new_chat_url` | `codex://threads/{id}`、`codex://threads/new` | 系统链接模板，任务 ID 会先 URL 编码。空字符串禁用对应跳转 |
 
@@ -29,7 +29,7 @@
 
 ## 命令行
 
-在源码环境中用 `python -m dragon_companion`，在 Windows 包中用 `.\DragonCompanion.exe`，均可追加以下参数。
+在源码环境中用 `python -m dragon_companion`，在 Windows 包中用 `.\DragonCompanion.exe`，在 Mac 的默认安装位置用 `/Applications/龙龙.app/Contents/MacOS/DragonCompanion`。均可追加以下参数，Windows 快捷方式命令只在 Windows 可用。
 
 | 参数 | 用途 |
 | --- | --- |
@@ -93,7 +93,7 @@ tmp.replace("snapshot.json")
 
 ## 语音与提示音接口
 
-`audio.py` 提供两个独立的 Python 协议，默认实现仅在 Windows 启用。没有常驻语音进程，也不会查找或运行配置文件中指定的外部插件。
+`audio.py` 提供两个独立的 Python 协议，Windows 和 macOS 均有内置实现。没有常驻语音进程，也不会查找或运行配置文件中指定的外部插件。
 
 | 接口 | 调用方式 |
 | --- | --- |
@@ -127,9 +127,11 @@ audio.effect("pat")
 audio.stop(wait=True)
 ```
 
-语音参数接收**工厂**，提示音参数接收**实例**。`announce` 只放行 `Mind.play` 从内置台词库选出的 `speakable` 节拍。传入 `text=` 的报告或其他动态文字会中止朗读，不交给引擎。内置引擎通过本机 SAPI 读纯文本，单个声音实例优先选择普通话，不修改系统首选项。新台词覆盖等待中的旧台词。隐藏、专注和关闭朗读时停止，读完释放。引擎异常通过 `failed` 回调通知界面，回调来自工作线程，需用信号切回主线程。
+语音参数接收**工厂**，提示音参数接收**实例**。`announce` 只放行 `Mind.play` 从内置台词库选出的 `speakable` 节拍。传入 `text=` 的报告或其他动态文字会中止朗读，不交给引擎。Windows 通过本机 SAPI 读纯文本，单个声音实例优先选择普通话。Mac 通过标准输入把台词交给 `/usr/bin/say`，提示音由 `/usr/bin/afplay` 播放临时生成的短音。两者都不修改系统首选项。新台词覆盖等待中的旧台词。隐藏、专注和关闭朗读时停止，读完释放。引擎异常通过 `failed` 回调通知界面，回调来自工作线程，需用信号切回主线程。
 
 ## 构建和测试
+
+Mac 的[构建步骤](MACOS.md#从源码构建)会生成本机芯片对应的 DMG。在本仓库的 Mac 源码版本中运行 `python3 scripts/build_macos.py --check-download`，可以从发布页下载对应的安装盘，核对仓库中的 SHA-256，再临时挂载、复制、推出并验证应用。检查使用独立的临时主目录，不会替换“应用程序”中的桌宠。
 
 开发用 Python 3.13 或 3.14。Windows 构建要有支持 C11 的 GCC、Clang，或使用 Visual Studio 开发者终端。先在仓库根目录创建虚拟环境。
 

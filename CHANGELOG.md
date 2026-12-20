@@ -2,6 +2,8 @@
 
 ## 2.1.0 · 龙龙
 
+- 补充 Apple 芯片和 Intel 的 [macOS 桌宠](docs/MACOS.md)，支持菜单栏唤回、触控板缩放、离线试飞、系统朗读和轻提示音。Windows 和 Codex 智能伙伴仍可分别下载。
+
 [下载与发布说明](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v2.1.0) · [44 秒演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1.mp4)
 
 - 新增「龙龙 · Live2D」与独立 Cubism 模型包。Shift 横拖可以停在正面、侧脸、背影之间，保留 2.0「龙龙 · 原画」。

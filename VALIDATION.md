@@ -1,5 +1,15 @@
 # 2.1.0 验证记录
 
+## macOS 补充发布
+
+[双架构原生构建记录](https://github.com/DoubleD600/CODEX-dragon-companion/actions/runs/50668010068) · [对应源码](https://github.com/DoubleD600/CODEX-dragon-companion/tree/6a0d287fc861ee291e12fb55dfa22244dedb3307) · [两份安装盘的 SHA-256](docs/SHA256SUMS-macOS.txt)
+
+Apple 芯片与 Intel 各在 macOS 15.8.3 上通过 63 项测试。两份安装盘均执行挂载、复制、推出和本地签名完整性检查。从复制后的应用分别运行离屏与 Cocoa 窗口测试，确认 56 个模型网格、38 个参数、26 个不同画面，以及虚构任务、改名、暂停和恢复。模型和两张三视图的 SHA-256 均与源码一致。
+
+构建目标从 macOS 13 开始。未逐个测试所有系统小版本。自动化检查没有使用真实账号、人工试听语音或模拟用户首次打开时的系统信任提示。本地签名检查不能代替 Apple Developer ID 签名和公证。
+
+## 首发版 Windows 验证环境
+
 测试于 2026-12-20 完成。主环境为 Windows 11 x64、Python 3.14.7、PySide6 Essentials 6.11.2、psutil 7.2.2、PyInstaller 6.22.3。自动验证只使用合成任务、临时文件和离屏窗口。没有把真实账户的额度耗尽，也没有切换任何现用桌宠。
 
 ## 桌宠与接口

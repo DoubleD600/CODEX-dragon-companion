@@ -1,6 +1,7 @@
 """Build a native macOS disk image and test a copy installed from that image."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 
 from package import ROOT, DIST, SRC, MODEL, VERSION, check_public_path
 
@@ -101,6 +103,39 @@ def stage_volume(folder):
         shutil.copy2(SRC / "assets/crosspet" / name, licenses / ("CrossPet-" + name))
 
 
+def check_launch(exe, work, preview):
+    """Start the regular Cocoa event loop and exercise single-instance activation."""
+    home = work / "launch-home"
+    home.mkdir(exist_ok=True)
+    env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home),
+               CODEX_HOME=str(home / "empty-codex"), QT_QPA_PLATFORM="cocoa")
+    env.pop("PYTHONPATH", None)
+    profile = ("preview-" if preview else "") + VERSION.rsplit(".", 1)[0]
+    lock = home / "Library/Application Support/DragonCompanion" / profile / "pet.lock"
+    args = [exe, "--preview"] if preview else [exe]
+    child = subprocess.Popen(args, env=env, cwd=work)
+    try:
+        until = time.monotonic() + 30
+        while not lock.is_file() and child.poll() is None and time.monotonic() < until:
+            time.sleep(.1)
+        # Give the model and the local activation server time to come up.
+        time.sleep(2)
+        if child.poll() is not None or not lock.exists() or lock.read_bytes().splitlines()[0] != str(child.pid).encode():
+            raise RuntimeError("No live, isolated profile for " + profile)
+        subprocess.run(args, cwd=work, env=env, timeout=15, check=True)
+        if child.poll() is not None:
+            raise RuntimeError("First instance exited during reactivation")
+        print("Cocoa launch and duplicate launch passed:", profile, flush=True)
+    finally:
+        if child.poll() is None:
+            child.terminate()
+            try:
+                child.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+
+
 def verify_dmg(dmg, work):
     run("hdiutil", "verify", "-quiet", dmg, timeout=180)
     mount = work / "mount"
@@ -118,8 +153,27 @@ def verify_dmg(dmg, work):
         run("hdiutil", "detach", mount, timeout=90)
     exe = verify_bundle(installed)
     checks = {name: smoke(exe, work, name) for name in ("offscreen", "cocoa")}
+    for preview in (False, True):
+        check_launch(exe, work, preview)
     return {"version": VERSION, "architecture": ARCH, "tested_on": platform.mac_ver()[0],
             "image": dmg.name, "sha256": digest(dmg), "checks": checks}
+
+
+def check_download():
+    """Only run a public image after matching it to the repository's checksum."""
+    name = NAME + ".dmg"
+    sums = (ROOT / "docs/SHA256SUMS-macOS.txt").read_text(encoding="ascii")
+    expected, = [row.split()[0] for row in sums.splitlines() if row.endswith("  " + name)]
+    base = f"https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v{VERSION}/"
+    with TemporaryDirectory(prefix="longlong-download-") as tmp:
+        work = Path(tmp)
+        for item in ("SHA256SUMS-macOS.txt", name):
+            run("/usr/bin/curl", "--fail", "--silent", "--show-error", "--location",
+                "--proto", "=https", "--retry", "3", base + item, "-o", work / item, timeout=300)
+        if (work / "SHA256SUMS-macOS.txt").read_text(encoding="ascii") != sums or digest(work / name) != expected:
+            raise ValueError("Downloaded artifact differs from the verified build")
+        summary = verify_dmg(work / name, work)
+        print("Verified public download", ARCH, summary["tested_on"], expected, flush=True)
 
 
 def main():
@@ -127,6 +181,10 @@ def main():
         raise SystemExit("Build this image on an Apple silicon or Intel Mac.")
     if os.getenv("EXPECTED_MAC_ARCH", ARCH) != ARCH:
         raise SystemExit("The native runner architecture does not match the requested download")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-download", action="store_true", help="Verify the published installer instead of building")
+    if parser.parse_args().check_download:
+        return check_download()
     os.environ.update(QT_QPA_PLATFORM="offscreen", MACOSX_DEPLOYMENT_TARGET="13.0",
                       PYTHONDONTWRITEBYTECODE="1")
     run(sys.executable, ROOT / "scripts/build_renderer.py")

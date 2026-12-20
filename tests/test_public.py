@@ -42,6 +42,22 @@ class PublicTests(unittest.TestCase):
         self.assertEqual(header[8:16], b"WEBPVP8X")
         self.assertTrue(header[20] & 0x02, "Expected the WebP animation flag")
 
+    def test_mac_downloads_and_notices(self):
+        manifest = "docs/SHA256SUMS-macOS.txt"
+        self.assertIn(manifest, PACK["DOCS"])
+        self.assertIn("docs/MACOS.md", PACK["DOCS"])
+        entries = (ROOT / manifest).read_text(encoding="ascii").splitlines()
+        version = PACK["VERSION"]
+        images = [f"DragonCompanion-v{version}-macOS-{arch}.dmg" for arch in ("arm64", "x86_64")]
+        self.assertEqual([row.split()[1] for row in entries], images)
+        for row in entries:
+            self.assertRegex(row, r"^[a-f0-9]{64}  DragonCompanion-")
+        for page in ("README.md", "RELEASE_NOTES.md"):
+            text = (ROOT / page).read_text(encoding="utf-8")
+            for filename in [*images, Path(manifest).name]:
+                self.assertIn(NOTES["DOWNLOAD"] + filename + ")", text)
+            self.assertIn("未经 Apple Developer ID 签名或公证", text)
+
     def test_press_kit_has_only_fictional_inputs(self):
         import sys
         with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):

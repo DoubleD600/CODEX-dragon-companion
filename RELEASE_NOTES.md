@@ -8,6 +8,14 @@
 
 **[下载 Windows x64 便携版](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip)**　·　[下载 44 秒演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1.mp4)　·　[独立模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-v2.1.0-Cubism.zip)　·　[源码](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/dragon-companion-v2.1.0-source.zip)　·　[校验清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/SHA256SUMS.txt)
 
+## 2.1 补充发布 · 龙龙上 Mac 了
+
+**[Apple 芯片版 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-macOS-arm64.dmg) · [Intel 版 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-macOS-x86_64.dmg) · [Mac 校验值](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/SHA256SUMS-macOS.txt)** · [安装教程](https://github.com/DoubleD600/CODEX-dragon-companion/blob/main/docs/MACOS.md)
+
+在「关于本机」查看芯片，下载对应的 macOS 13+ 安装盘。打开 DMG，把龙龙拖进「应用程序」，推出安装盘后启动。应用使用本地临时签名，未经 Apple Developer ID 签名或公证。首次打开前请核对下载来源与校验值。
+
+从菜单栏点「另开离线试飞」，让龙龙带你看一趟「棉花糖号」。Live2D、原画、改名、跟进和额度小剧场都保留了。双指滑动可缩放，收进菜单栏后暂停绘制和任务刷新。原有 Windows 桌宠、模型和智能伙伴包继续使用各自的下载入口。
+
 ## Codex 智能伙伴也来报到了
 
 **[下载 Codex 智能伙伴包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip)**　·　[动图和安装教程](https://github.com/DoubleD600/CODEX-dragon-companion#codex-智能伙伴)　·　[智能伙伴包的 SHA-256](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip.sha256)
@@ -30,7 +38,7 @@
 | 新增「龙龙 · Live2D」 | 按住 Shift 横拖，或右键「陪我一会儿 → 转个身」。普通拖动仍然调整桌面位置 |
 | 保留「龙龙 · 原画」 | 在外观菜单选回 2.0 的平面原画与三视角动作。切换外观保留跟进范围 |
 | 可以给桌宠起名 | 右键「改名字…」，输入 1 到 12 个字符。菜单、托盘、窗口、气泡和台词里的自称会跟着变，可恢复「龙龙」 |
-| 语音与音效各自开关 | Windows 右键「大小和偏好」，按需开启「本机朗读台词」或「轻提示音」，初始都关闭 |
+| 语音与音效各自开关 | Windows 和 Mac 右键「大小和偏好」，按需开启「本机朗读台词」或「轻提示音」，初始都关闭 |
 | 表情、动作、触点一起移动 | 点呆毛看它弹回来，喂马卡龙看星星眼。转到背面时，点后脑勺不会戳到脸 |
 | 新增独立试飞入口 | 不需要 Codex 账号，不读取日常配置、会话和额度。日常模式的「额度耗尽小剧场」只预演动作，面板仍是实际数据 |
 
@@ -58,7 +66,7 @@
 
 ![离线体验中把她改名为小梨。她挥手请小泡换名牌](docs/media/nickname.png)
 
-改名只影响桌宠自身，不会改动同名项目、会话标题或书签。Windows 朗读使用本机 SAPI，优先尝试普通话，系统语音不可用时保留文字气泡。她可以读带有自己昵称的预写台词，动态报告、任务名、路径和用量读数不会交给朗读引擎。提示音在内存中生成。没有录音或语音唤醒。口型跟随台词节奏，未做音素同步。[查看语音和音效接口](docs/INTEGRATION.md#语音与提示音接口)
+改名只影响桌宠自身，不会改动同名项目、会话标题或书签。Windows 朗读使用本机 SAPI，优先尝试普通话。macOS 调用本机默认语音。系统语音不可用时保留文字气泡。她可以读带有自己昵称的预写台词，动态报告、任务名、路径和用量读数不会交给朗读引擎。提示音由程序合成。没有录音或语音唤醒。口型跟随台词节奏，未做音素同步。[查看语音和音效接口](docs/INTEGRATION.md#语音与提示音接口)
 
 ## 流畅度和占用
 
