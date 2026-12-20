@@ -24,7 +24,8 @@ DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
 CODE = ("launcher.py", "dragon-companion.spec", "Preview-Longlong.cmd", ".gitignore", ".gitattributes",
         "longlong-preview.png", "docs/media/longlong.webp", "docs/media/wipe.png", "docs/media/bowl.png",
         "pyproject.toml", "requirements-build.txt", "preview.png", "ui-preview.png",
-        ".github/workflows/ci.yml", "scripts/crosspet-v1.3.10.json")
+        ".github/workflows/ci.yml", ".github/workflows/macos.yml",
+        "docs/MACOS.md", "scripts/crosspet-v1.3.10.json")
 
 
 def tree(folder):

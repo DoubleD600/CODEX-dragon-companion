@@ -24,6 +24,13 @@ class DesktopAdapter:
     def __init__(self, settings):
         self.settings = settings
 
+    def open_preview(self):
+        # A separate process keeps the fictional story out of the real profile.
+        env = os.environ.copy()
+        if getattr(sys, "frozen", False):
+            env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        subprocess.Popen([*self.launch_command(), "--preview"], env=env, close_fds=True)
+
     def process_ids(self):
         names = {name.lower() for name in self.settings.desktop_processes}
         found = set()
@@ -77,6 +84,13 @@ class DesktopAdapter:
         if self.settings.desktop_command:
             subprocess.Popen(list(self.settings.desktop_command), close_fds=True)
             return True
+        if sys.platform == "darwin":
+            for name in self.settings.desktop_processes:
+                result = subprocess.run(["/usr/bin/open", "-a", name], timeout=5,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if result.returncode == 0:
+                    return True
+            raise RuntimeError("没有找到 Codex 或 ChatGPT，请先安装桌面端")
         if sys.platform == "win32":
             # Discover installed package identifiers; never embed one user's app version/path.
             result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",

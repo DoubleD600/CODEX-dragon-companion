@@ -1,0 +1,47 @@
+name: macOS desktop
+on:
+  push:
+    branches: [main, 'macos/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      EXPECTED_MAC_ARCH: ${{ matrix.arch }}
+      PYTHONUTF8: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned application and build dependencies
+        run: python -m pip install -e . -r requirements-build.txt
+      - name: Test, package and launch the installed app on Cocoa
+        run: python scripts/build_macos.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DragonCompanion-macOS-${{ matrix.arch }}
+          path: |
+            dist/*-macOS-${{ matrix.arch }}.dmg
+            dist/*-macOS-${{ matrix.arch }}.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 10

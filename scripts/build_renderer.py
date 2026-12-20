@@ -23,6 +23,8 @@ def build():
             flags += ["-shared", "-static-libgcc", "-s", "-Wno-attributes"]
         else:
             flags += ["-dynamiclib" if sys.platform == "darwin" else "-shared", "-fPIC"]
+            if sys.platform == "darwin":
+                flags += ["-mmacosx-version-min=13.0", "-Wl,-install_name,@rpath/liblonglong.so"]
         libs = ["-lole32", "-luuid"] if os.name == "nt" else []
         subprocess.run([compiler, *flags, *group, "-o", str(artifact), "-lm", *libs], check=True)
     elif os.name == "nt" and shutil.which("cl"):

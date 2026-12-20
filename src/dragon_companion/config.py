@@ -23,7 +23,8 @@ class Settings:
     refresh_seconds: float = 1.5
     scale: float = 1
     font_family: str = ""
-    desktop_processes: tuple[str, ...] = ("ChatGPT.exe", "Codex.exe")
+    desktop_processes: tuple[str, ...] = (("Codex", "ChatGPT") if sys.platform == "darwin"
+                                           else ("ChatGPT.exe", "Codex.exe"))
     desktop_command: tuple[str, ...] = ()
     task_url: str = "codex://threads/{id}"
     new_chat_url: str = "codex://threads/new"

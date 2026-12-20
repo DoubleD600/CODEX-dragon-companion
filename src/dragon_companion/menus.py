@@ -104,7 +104,7 @@ def main_menu(w, tray=False):
         for scale in (.7, .85, 1, 1.2, 1.5, 1.8):
             item(prefs, f"{round(scale * 100)}%", lambda s=scale: w.resize_pet(s), abs(w.zoom - scale) < .01)
         prefs.addSeparator()
-        if sys.platform == "win32":
+        if sys.platform in ("win32", "darwin"):
             item(prefs, "轻提示音", lambda: w.toggle("sound"), w.sound)
             item(prefs, "本机朗读台词", lambda: w.toggle("tts"), w.tts)
         item(prefs, "减少动态效果", lambda: w.toggle("reduced"), w.reduced)
@@ -114,8 +114,13 @@ def main_menu(w, tray=False):
             item(menu, "重播棉花糖号试飞", w.replay)
         else:
             item(menu, "打开 Codex", lambda: w.safe(w.desktop.focus))
+            if sys.platform == "darwin":
+                item(menu, "另开离线试飞", lambda: w.safe(w.desktop.open_preview))
         menu.addSeparator()
-        item(menu, "藏到托盘", w.hide)
+        item(menu, "收进菜单栏" if sys.platform == "darwin" else "藏到托盘", w.hide)
         item(menu, "退出桌宠", w.quit_app)
     menu.aboutToShow.connect(build)
+    if tray and sys.platform == "darwin":
+        # Give the native menu bar a non-empty menu before its first click.
+        build()
     return menu

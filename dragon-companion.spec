@@ -1,6 +1,9 @@
 from pathlib import Path
+import platform
+import runpy
 import sys
 root = Path(SPECPATH)
+mac = sys.platform == "darwin"
 rig = root / 'src' / 'dragon_companion' / ('longlong.dll' if sys.platform == 'win32' else 'liblonglong.so')
 if not rig.exists():
     raise FileNotFoundError('Run scripts/build_renderer.py before packaging')
@@ -33,5 +36,17 @@ if sys.platform == 'win32':
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='DragonCompanion',
     debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
-    console=False, icon=str(root / 'src/dragon_companion/assets/longlong/longlong.ico'))
+    console=False, target_arch=platform.machine() if mac else None,
+    icon=None if mac else str(root / 'src/dragon_companion/assets/longlong/longlong.ico'))
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='DragonCompanion')
+if mac:
+    version = runpy.run_path(str(root / 'src/dragon_companion/__init__.py'))['__version__']
+    app = BUNDLE(coll, name='龙龙.app', icon=str(root / 'build/Longlong.icns'),
+                 bundle_identifier='io.github.doubled600.DragonCompanion',
+                 version=version, info_plist={
+                     'CFBundleName': '龙龙', 'CFBundleDisplayName': '龙龙',
+                     'CFBundleShortVersionString': version,
+                     'CFBundleDevelopmentRegion': 'zh_CN',
+                     'LSMinimumSystemVersion': '13.0',
+                     'LSUIElement': True, 'NSHighResolutionCapable': True,
+                 })

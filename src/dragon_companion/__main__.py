@@ -52,7 +52,10 @@ def main():
     parser.add_argument("--remove-startup", action="store_true")
     args = parser.parse_args()
     if args.self_test:
-        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        # The Mac packaging job also exercises real Cocoa panels, using only
+        # the fictional story. A regular self-test stays offscreen.
+        if sys.platform != "darwin" or os.environ.get("QT_QPA_PLATFORM") != "cocoa":
+            os.environ["QT_QPA_PLATFORM"] = "offscreen"
         from .diagnose import verify
         return verify(args.self_test)
     if args.preview and (args.config or args.watch_codex or args.install_startup or

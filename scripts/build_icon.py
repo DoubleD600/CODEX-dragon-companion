@@ -1,5 +1,6 @@
 """Render the app badge from the same front-view texture as the Qt stage."""
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -66,5 +67,22 @@ def generate():
     print(target)
 
 
+def generate_icns():
+    """Package the existing app badge at Apple standard and Retina scales."""
+    folder = ROOT / "build" / "Longlong.iconset"
+    folder.mkdir(parents=True, exist_ok=True)
+    icon = render()
+    for size in (16, 32, 128, 256, 512):
+        for multiplier, suffix in ((1, ""), (2, "@2x")):
+            level = icon.scaledToWidth(size * multiplier, Qt.TransformationMode.SmoothTransformation)
+            if not level.save(str(folder / f"icon_{size}x{size}{suffix}.png"), "PNG"):
+                raise RuntimeError("Could not package the app icon")
+    subprocess.run(["/usr/bin/iconutil", "--convert", "icns", str(folder),
+                    "--output", str(folder.with_suffix(".icns"))], check=True)
+
+
 if __name__ == "__main__":
-    generate()
+    if sys.platform == "darwin":
+        generate_icns()
+    else:
+        generate()

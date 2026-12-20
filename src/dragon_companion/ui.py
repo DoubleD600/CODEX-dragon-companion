@@ -1,5 +1,6 @@
 """Transparent Qt desktop pet, artwork hit regions and local event polling."""
 import logging
+import sys
 import time
 from collections import deque
 from math import exp
@@ -72,6 +73,11 @@ class PetWindow(QWidget):
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        if sys.platform == "darwin":
+            # A Cocoa tool panel otherwise disappears whenever another app is active.
+            self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
+        self.scroll_amount = 0
+        self.scroll_target = None
         self.setMouseTracking(True)
         self.zoom = clamp(prefs.get("scale", settings.scale), .7, 1.8)
         self.reduced = prefs.get("reduced_motion", settings.reduced_motion)
@@ -720,14 +726,31 @@ class PetWindow(QWidget):
         self.update()
 
     def wheelEvent(self, event):
-        step = 1 if event.angleDelta().y() > 0 else -1
-        if self.expanded and self.box.panel.contains(event.position() / self.scale) and not (
-                event.modifiers() & Qt.KeyboardModifier.ControlModifier):
-            self.handle("page", -step)
-        elif self.sprite_hit(event.position()) or event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            self.resize_pet(self.zoom + step * .05)
-        else:
+        modifier = event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        panel = self.expanded and self.box.panel.contains(event.position() / self.scale) and not modifier
+        if not (panel or modifier or self.sprite_hit(event.position())):
             event.ignore()
+            return
+        dy = event.angleDelta().y()
+        if sys.platform == "darwin":
+            # Trackpads emit many small deltas, zero-delta boundaries and momentum.
+            # Do not zoom all the way across the range on one two-finger gesture.
+            if self.scroll_target != panel or event.phase() == Qt.ScrollPhase.ScrollBegin:
+                self.scroll_target, self.scroll_amount = panel, 0
+            if event.phase() == Qt.ScrollPhase.ScrollMomentum:
+                return
+            pixels = event.pixelDelta().y()
+            self.scroll_amount += pixels * 2 if pixels else dy
+            if abs(self.scroll_amount) < 120:
+                return
+            dy, self.scroll_amount = self.scroll_amount, 0
+        if not dy:
+            return
+        step = 1 if dy > 0 else -1
+        if panel:
+            self.handle("page", -step)
+        else:
+            self.resize_pet(self.zoom + step * .05)
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:

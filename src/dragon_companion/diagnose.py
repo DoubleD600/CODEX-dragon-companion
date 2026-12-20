@@ -30,6 +30,13 @@ def check_window(app):
             raise ValueError("Invalid preview defaults")
         if [t.id for t in window.mind.tasks] != ["demo"]:
             raise ValueError("Offline task unavailable")
+        if app.platformName() == "cocoa":
+            if not window.testAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow):
+                raise ValueError("The Mac companion would hide with the application")
+            if window.icon.isNull() or not window.isVisible() or window.grab().isNull():
+                raise ValueError("Cocoa did not show the companion")
+            if "收进菜单栏" not in (action.text() for action in window.tray_menu.actions()):
+                raise ValueError("Mac status menu unavailable")
         window.set_pet_name("小梨")
         app.processEvents()
         if not all("小梨" in line for line in (window.windowTitle(), window.tray.toolTip(),
@@ -53,7 +60,7 @@ def check_window(app):
 
 def verify(report: Path) -> int:
     app = QApplication.instance() or QApplication([])
-    result = {"version": __version__, "ok": False}
+    result = {"version": __version__, "ok": False, "platform": app.platformName()}
     try:
         rig = Rig(seed=9, skin="live2d")
         if not rig.live:

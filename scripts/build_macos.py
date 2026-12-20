@@ -1,0 +1,151 @@
+"""Build a native macOS disk image and test a copy installed from that image."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from package import ROOT, DIST, SRC, MODEL, VERSION, check_public_path
+
+
+APP = "龙龙.app"
+BUNDLE_ID = "io.github.doubled600.DragonCompanion"
+ARCH = platform.machine()
+NAME = f"DragonCompanion-v{VERSION}-macOS-{ARCH}"
+
+
+def run(*args, **options):
+    subprocess.run(list(map(str, args)), cwd=ROOT, check=True, **options)
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def verify_bundle(app):
+    contents = app / "Contents"
+    info = plistlib.loads((contents / "Info.plist").read_bytes())
+    if (info["CFBundleIdentifier"] != BUNDLE_ID or info["CFBundleShortVersionString"] != VERSION
+            or not info.get("LSUIElement") or info.get("LSMinimumSystemVersion") != "13.0"):
+        raise ValueError("Incorrect Finder application metadata")
+    exe = contents / "MacOS" / "DragonCompanion"
+    frameworks = contents / "Frameworks"
+    renderer = frameworks / "dragon_companion" / "liblonglong.so"
+    for path in (exe, renderer, frameworks / "PySide6" / "Qt" / "plugins" / "platforms" / "libqcocoa.dylib"):
+        run("lipo", "-verify_arch", ARCH, path)
+        meta = subprocess.check_output(["xcrun", "vtool", "-show-build", str(path)], text=True)
+        for value in re.findall(r"\bminos\s+(\d+)\.(\d+)", meta):
+            if tuple(map(int, value)) > (13, 0):
+                raise ValueError("Deployment target exceeds macOS 13.0: " + path.name)
+    for f in app.rglob("*"):
+        if f.is_symlink() and (not f.exists() or not f.resolve().is_relative_to(app.resolve())):
+            raise ValueError("External or broken bundle link: " + f.name)
+        check_public_path(f.relative_to(app))
+    run("/usr/bin/codesign", "--verify", "--deep", "--strict", "--verbose", app)
+    return exe
+
+
+def smoke(exe, work, backend):
+    """Do not use the builder's configuration, home or Codex activity."""
+    report = work / (backend + ".json")
+    home = work / "empty-home"
+    home.mkdir(exist_ok=True)
+    env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home),
+               CODEX_HOME=str(home / "empty-codex"), QT_QPA_PLATFORM=backend)
+    env.pop("PYTHONPATH", None)
+    result = subprocess.run([exe, "--self-test", report], env=env, cwd=work, timeout=90)
+    if not report.is_file():
+        raise RuntimeError(f"No {backend} self-test result, exit code {result.returncode}")
+    data = json.loads(report.read_text(encoding="utf8"))
+    print(backend, json.dumps(data, sort_keys=True), flush=True)
+    result.check_returncode()
+    if not all(data.get(k) for k in ("ok", "native", "rename", "suspend_resume", "offline_preview")):
+        raise ValueError("Incomplete application checks")
+    if data["platform"] != backend or data["version"] != VERSION or data["distinct_frames"] < 26:
+        raise ValueError("Wrong platform, version or incomplete motion")
+    for key, source in (("model", MODEL / "Longlong.moc3"), ("sheet", SRC / "assets/longlong/turnaround.png"),
+                        ("depleted", SRC / "assets/longlong/depleted.png")):
+        if digest(source) != data[key + "_sha256"]:
+            raise ValueError("The packaged artwork differs from the source")
+    return data
+
+
+def stage_volume(folder):
+    run("/usr/bin/ditto", DIST / APP, folder / APP)
+    (folder / "Applications").symlink_to("/Applications", target_is_directory=True)
+    shutil.copy2(ROOT / "docs/MACOS.md", folder / "安装与使用.txt")
+    licenses = folder / "Licenses"
+    licenses.mkdir()
+    for name in ("LICENSE", "ASSETS.md"):
+        shutil.copy2(ROOT / name, licenses / name)
+    for src in (ROOT / "third_party").iterdir():
+        if src.is_file() and src.suffix in (".md", ".txt") and not src.is_symlink():
+            check_public_path(src)
+            shutil.copy2(src, licenses / src.name)
+    for vendor, label in (("vendor/purism", "PurismCore"), ("author/moc3", "Moc3Builder")):
+        shutil.copy2(ROOT / vendor / "LICENSE", licenses / (label + "-LICENSE.txt"))
+    for name in ("CREDITS.md", "LICENSE.md"):
+        shutil.copy2(SRC / "assets/crosspet" / name, licenses / ("CrossPet-" + name))
+
+
+def verify_dmg(dmg, work):
+    run("hdiutil", "verify", "-quiet", dmg, timeout=180)
+    mount = work / "mount"
+    run("hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount, dmg, timeout=90)
+    try:
+        if os.readlink(mount / "Applications") != "/Applications":
+            raise ValueError("Invalid Applications shortcut")
+        for document in ("安装与使用.txt", "Licenses/ASSETS.md", "Licenses/LICENSE"):
+            if not (mount / document).is_file():
+                raise ValueError("Missing documentation")
+        installed = work / "Applications" / APP
+        installed.parent.mkdir()
+        run("/usr/bin/ditto", mount / APP, installed)
+    finally:
+        run("hdiutil", "detach", mount, timeout=90)
+    exe = verify_bundle(installed)
+    checks = {name: smoke(exe, work, name) for name in ("offscreen", "cocoa")}
+    return {"version": VERSION, "architecture": ARCH, "tested_on": platform.mac_ver()[0],
+            "image": dmg.name, "sha256": digest(dmg), "checks": checks}
+
+
+def main():
+    if sys.platform != "darwin" or ARCH not in ("arm64", "x86_64"):
+        raise SystemExit("Build this image on an Apple silicon or Intel Mac.")
+    if os.getenv("EXPECTED_MAC_ARCH", ARCH) != ARCH:
+        raise SystemExit("The native runner architecture does not match the requested download")
+    os.environ.update(QT_QPA_PLATFORM="offscreen", MACOSX_DEPLOYMENT_TARGET="13.0",
+                      PYTHONDONTWRITEBYTECODE="1")
+    run(sys.executable, ROOT / "scripts/build_renderer.py")
+    run(sys.executable, "-m", "unittest", "discover", "-s", "tests")
+    run(sys.executable, ROOT / "scripts/build_icon.py")
+    run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
+        "--log-level", "WARN", ROOT / "dragon-companion.spec")
+    dmg = DIST / (NAME + ".dmg")
+    with TemporaryDirectory(prefix="longlong-mac-") as tmp:
+        work = Path(tmp)
+        folder = work / "volume"
+        folder.mkdir()
+        stage_volume(folder)
+        run("hdiutil", "create", "-quiet", "-ov", "-volname", "龙龙 " + VERSION,
+            "-fs", "HFS+", "-format", "UDZO", "-srcfolder", folder, work / dmg.name, timeout=240)
+        summary = verify_dmg(work / dmg.name, work)
+        shutil.copy2(work / dmg.name, dmg)
+    (DIST / (NAME + ".json")).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print("Verified", ARCH, summary["tested_on"], summary["sha256"], dmg.name, flush=True)
+
+
+if __name__ == "__main__":
+    main()

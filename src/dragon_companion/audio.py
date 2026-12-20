@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes as C
 import logging
+import subprocess
 import sys
 from threading import Event, Lock, Thread
 from typing import Protocol
@@ -54,8 +55,41 @@ class SystemVoice:
             self.handle = None
 
 
+class MacVoice:
+    """Use the local macOS voice. Never put speech or a name in the process list."""
+    def __init__(self):
+        self.child = None
+
+    def speak(self, plain_text):
+        self.close()
+        self.child = subprocess.Popen(["/usr/bin/say"], stdin=subprocess.PIPE,
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with self.child.stdin as pipe:
+            pipe.write(plain_text.encode("utf-8"))
+
+    def busy(self):
+        status = self.child.poll()
+        if status is None:
+            return True
+        if status:
+            raise OSError("Local system voice unavailable")
+        return False
+
+    def close(self):
+        child, self.child = self.child, None
+        if child is not None and child.poll() is None:
+            child.terminate()
+            try:
+                child.wait(timeout=.3)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+
+
 class Audio:
-    def __init__(self, voice=SystemVoice, cues=None, failed=None):
+    def __init__(self, voice=None, cues=None, failed=None):
+        if voice is None:
+            voice = MacVoice if sys.platform == "darwin" else SystemVoice
         self.voice, self.cues, self.failed = voice, cues, failed
         self._worker = None
         self._lock = Lock()

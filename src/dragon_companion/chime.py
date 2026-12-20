@@ -2,7 +2,9 @@
 import io
 import math
 import struct
+import subprocess
 import sys
+import tempfile
 import threading
 import wave
 from functools import lru_cache
@@ -34,14 +36,22 @@ def tone(kind):
 
 
 def play(kind):
-    if sys.platform != "win32" or not lock.acquire(False):
+    if sys.platform not in ("win32", "darwin") or not lock.acquire(False):
         return
 
     def run():
         try:
-            import winsound
-            winsound.PlaySound(tone(kind), winsound.SND_MEMORY | winsound.SND_NODEFAULT)
-        except (RuntimeError, ImportError):
+            if sys.platform == "darwin":
+                # A generated cue has no conversation data. Remove it when playback ends.
+                with tempfile.NamedTemporaryFile(suffix=".wav") as sound:
+                    sound.write(tone(kind))
+                    sound.flush()
+                    subprocess.run(["/usr/bin/afplay", sound.name], timeout=3,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                import winsound
+                winsound.PlaySound(tone(kind), winsound.SND_MEMORY | winsound.SND_NODEFAULT)
+        except (RuntimeError, ImportError, OSError, subprocess.TimeoutExpired):
             pass
         finally:
             lock.release()
