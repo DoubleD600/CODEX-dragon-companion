@@ -19,6 +19,7 @@ DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
         "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md",
         "docs/media/live2d.webp", "docs/media/angles.png", "docs/media/expressions.png",
         "docs/media/mission.png", "docs/media/quota.webp", "docs/media/nickname.png",
+        "docs/media/codex-pet.webp",
         "examples/demo.json", "examples/snapshot.json", "examples/snapshot.schema.json")
 CODE = ("launcher.py", "dragon-companion.spec", "Preview-Longlong.cmd", ".gitignore", ".gitattributes",
         "longlong-preview.png", "docs/media/longlong.webp", "docs/media/wipe.png", "docs/media/bowl.png",

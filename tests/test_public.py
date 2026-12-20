@@ -19,17 +19,28 @@ class PublicTests(unittest.TestCase):
         version = PACK["VERSION"]
         for file in ("README.md", "RELEASE_NOTES.md"):
             source = (ROOT / file).read_text(encoding="utf-8")
+            companion = "Longlong-" + version.rsplit(".", 1)[0] + "-Codex.zip"
             for name in (f"DragonCompanion-v{version}-windows-x64.zip",
                          f"Longlong-v{version}-Cubism.zip",
                          f"dragon-companion-v{version}-source.zip",
+                         companion, companion + ".sha256",
                          "Longlong-" + version.rsplit(".", 1)[0] + ".mp4", "SHA256SUMS.txt"):
-                self.assertIn(NOTES["DOWNLOAD"] + name, source)
+                self.assertIn(NOTES["DOWNLOAD"] + name + ")", source)
             output = NOTES["render"](source)
             for target in NOTES["LINK"].findall(output):
                 self.assertTrue(target.startswith("https://"), target)
             self.assertIn(f"/v{version}/docs/media/quota.webp", output)
         with self.assertRaises(ValueError):
             NOTES["render"]("[broken](docs/private-file.md)")
+
+    def test_companion_preview_is_animated(self):
+        preview = "docs/media/codex-pet.webp"
+        self.assertIn(f"]({preview})", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn(preview, PACK["DOCS"])
+        with (ROOT / preview).open("rb") as stream:
+            header = stream.read(21)
+        self.assertEqual(header[8:16], b"WEBPVP8X")
+        self.assertTrue(header[20] & 0x02, "Expected the WebP animation flag")
 
     def test_press_kit_has_only_fictional_inputs(self):
         import sys

@@ -8,7 +8,15 @@
 
 **[下载 Windows x64 便携版](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip)**　·　[下载 44 秒演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1.mp4)　·　[独立模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-v2.1.0-Cubism.zip)　·　[源码](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/dragon-companion-v2.1.0-source.zip)　·　[校验清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/SHA256SUMS.txt)
 
-## 第一次打开
+## Codex 智能伙伴也来报到了
+
+**[下载 Codex 智能伙伴包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip)**　·　[动图和安装教程](https://github.com/DoubleD600/CODEX-dragon-companion#codex-智能伙伴)　·　[智能伙伴包的 SHA-256](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip.sha256)
+
+龙龙会抱着小电脑守测试，翻书检查代码，等你确认时摊开手。任务失败时，她会放空到嘴角挂两滴水。9 组动作、16 个注视方向和一帧中性站姿，共 74 帧，由客户端按状态播放。
+
+在支持 V2 自定义伙伴的桌面端，把解压出的 `longlong` 文件夹放进 `~/.codex/pets/`，在智能伙伴列表刷新并选中「龙龙」。包内只有 `pet.json` 和透明动画表 `spritesheet.webp`。智能伙伴单独校验，原发布页的 `SHA256SUMS.txt` 仍对应桌宠、模型、源码和演示视频。
+
+## 第一次打开 Windows 桌宠
 
 将便携包**全部解压到新目录**，保留 `_internal`。Windows x64 版无需安装 Python 或建模工具。
 
@@ -66,7 +74,7 @@
 ## 升级、回退与分享
 
 - 旧版可以留在原目录。2.1 首次启动日常模式会尝试复制有效的旧偏好，保留原文件。原来使用默认原画的用户会先看到 Live2D，可从外观菜单选回原画。两个版本都在运行时可能重复提示。
-- 已有快捷方式仍指向原程序。更新快捷方式、修改开机启动或退回旧版，参见[安装与升级](docs/GUIDE.md#安装与升级)。Codex 内的 2.0 智能伙伴使用独立精灵表，解压桌宠不会替换它。
+- 已有快捷方式仍指向原程序。更新快捷方式、修改开机启动或退回旧版，参见[安装与升级](docs/GUIDE.md#安装与升级)。桌宠和 Codex 智能伙伴分别升级。更换本地伙伴时，先把旧的 `longlong` 文件夹备份到 `pets` 目录外。
 - 宣传图与视频均使用虚构内容离屏绘制。准备录屏时请使用离线试飞。日常面板和进度气泡可能显示真实标题，个人配置、诊断快照和日志请留在本机。
 
 [项目介绍](README.md) · [操作手册](docs/GUIDE.md) · [素材与协议](ASSETS.md) · [历次更新](CHANGELOG.md) · [对比 2.0 和 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/compare/v2.0.0...v2.1.0)

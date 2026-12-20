@@ -8,6 +8,8 @@
 
 **[下载 Windows x64 便携版](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip)**　·　[44 秒演示视频](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1.mp4)　·　[独立 Live2D 模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-v2.1.0-Cubism.zip)　·　[2.1 更新报告](RELEASE_NOTES.md)
 
+**[下载 Codex 智能伙伴包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip)**　·　[看动作与安装教程](https://github.com/DoubleD600/CODEX-dragon-companion#codex-智能伙伴)
+
 </div>
 
 你把测试交给 Codex，龙龙就会抱起一台小电脑。旁边那朵云叫小泡，已经蠢蠢欲动了。
@@ -23,6 +25,46 @@
 ##### **龙龙，住在桌角的白龙。负责盯进度，偶尔也盯着你的马卡龙。**
 
 </div>
+
+## Codex 智能伙伴
+
+> 测试全绿，我就跳一下。要是红了……先帮我把键盘垫高一点。
+
+![龙龙 2.1 智能伙伴动图。上排是待机、左右跑、挥手和起跳，下排是流口水、等确认、跑测试、翻书检查和视线跟随](docs/media/codex-pet.webp)
+
+**[Longlong-2.1-Codex.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip)**　·　约 1.62 MiB　·　[校验文件](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip.sha256)
+
+想让龙龙在 Codex 里陪你，装这一个包就够了。她忙起来会抱着小电脑，检查代码时翻书，等你确认时摊开手。**左下角的两滴口水对应任务失败**。想用 Shift 拖动转身、跟进指定项目或玩额度小剧场，请选上面的 Windows 独立桌宠。
+
+### 桌面端安装
+
+适用于支持本地自定义伙伴和 V2 动画表的客户端。无需运行安装程序，也不用装 Python。
+
+1. **解压。** 解压下载的 ZIP，找到里面的 `longlong` 文件夹。升级时，先把旧的同名文件夹备份到 `pets` 目录外。
+2. **找到伙伴目录。** Windows 按 `Win + R`，输入 `%USERPROFILE%\.codex` 并回车。macOS 在访达按 `⌘ ⇧ G`，输入 `~/.codex`。打开其中的 `pets` 文件夹，没有就新建。设置过 `CODEX_HOME` 的用户请改用该目录下的 `pets`。
+3. **把整个 `longlong` 文件夹复制到 `pets` 里。** 最后应当是下面这两条路径，别多套一层压缩包同名目录。
+
+   ```text
+   pets/
+   └── longlong/
+       ├── pet.json
+       └── spritesheet.webp
+   ```
+
+4. **选中龙龙。** 在桌面端打开「设置 → 智能伙伴（Pets）」，点「刷新」后选择「龙龙」。输入 `/pet` 可显示或隐藏她。没有刷新按钮时，完全退出客户端再打开。[查看官方操作说明](https://learn.chatgpt.com/docs/pets)
+
+**装好后试一试。** 把鼠标绕着她转一圈，看看她往哪儿瞧。再让 Codex 检查一段代码，留意她手里的小书。客户端根据任务状态播放动画。包里有 9 组动作、16 个注视方向和 1 帧中性站姿，共 74 帧。
+
+<details>
+<summary>账号导入、看不到龙龙、只显示静止画面或想换回旧版？</summary>
+
+- **想装到账号里**　复制到本地不会自动同步至网页。若已启用支持 V2 的智能伙伴管理工具，可以单独附上解压后的 `spritesheet.webp` 原文件，请它「用这张现成的动画表创建并选中龙龙，保留原动画」。已有同名伙伴时，指定更新原来的那只。无需提供配置目录、会话或截图。
+- **提示尺寸不符**　这张透明动画表是 `1536 × 2288`。若上传框只接受 `1536 × 1872`，请改用上面的桌面端安装方式。直接缩放会把各帧错开。
+- **列表里找不到**　检查 `pets/longlong/pet.json` 能否直接打开，两个文件是否同级。确认客户端支持 V2，且当前工作区允许使用伙伴。
+- **她一直不动**　系统开启「减少动态效果」时，客户端可能只显示静帧。
+- **卸载或回退**　先切换到其他伙伴，把 `longlong` 移出 `pets` 后刷新。要恢复旧版，就将之前备份的文件夹放回原位再刷新。
+
+</details>
 
 ## 先陪她试飞 66 秒
 
@@ -79,7 +121,8 @@
 
 | 想做什么 | 文件和说明 |
 | --- | --- |
-| 直接养一只 | [Windows x64 便携版](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip) · [安装、升级与回退](docs/GUIDE.md#安装与升级) |
+| 在 Codex 里养龙龙 | [智能伙伴包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip) · [动图与安装教程](https://github.com/DoubleD600/CODEX-dragon-companion#codex-智能伙伴) · [单独校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip.sha256) |
+| 在 Windows 桌面养龙龙 | [Windows x64 便携版](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip) · [安装、升级与回退](docs/GUIDE.md#安装与升级) |
 | 在兼容播放器里打开她 | [独立模型包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-v2.1.0-Cubism.zip) · [模型手册](docs/LIVE2D.md)。打开 `Longlong.model3.json`，选择 `Turn` |
 | 自己改动作或接入其他工具 | [源码包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/dragon-companion-v2.1.0-source.zip) · [配置、JSON、声音接口与构建](docs/INTEGRATION.md) |
 | 核验下载或查旧版 | [SHA-256 校验清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/SHA256SUMS.txt) · [2.1 发布页](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v2.1.0) · [2.0 原画版](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v2.0.0) |
