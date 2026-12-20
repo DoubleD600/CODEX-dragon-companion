@@ -43,8 +43,9 @@ def verify_bundle(app):
     exe = contents / "MacOS" / "DragonCompanion"
     frameworks = contents / "Frameworks"
     renderer = frameworks / "dragon_companion" / "liblonglong.so"
-    for path in (exe, renderer, frameworks / "PySide6" / "Qt" / "plugins" / "platforms" / "libqcocoa.dylib"):
-        run("lipo", "-verify_arch", ARCH, path)
+    cocoa, = frameworks.rglob("libqcocoa.dylib")
+    for path in (exe, renderer, cocoa):
+        run("lipo", path, "-verify_arch", ARCH)
         meta = subprocess.check_output(["xcrun", "vtool", "-show-build", str(path)], text=True)
         for value in re.findall(r"\bminos\s+(\d+)\.(\d+)", meta):
             if tuple(map(int, value)) > (13, 0):
