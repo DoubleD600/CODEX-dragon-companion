@@ -55,11 +55,13 @@ class Beat:
     priority: int = 0
     target: str = ""
     kind: str = ""
+    speakable: bool = False
 
 
 class Mind:
     def __init__(self, settings, now, seed=None):
         self.rng = Random(seed)
+        self.pet_name = settings.pet_name
         self.level = settings.chatter
         self.sleep_after = settings.sleep_seconds
         self.scope, self.key = "auto", ""
@@ -97,16 +99,25 @@ class Mind:
             pool = [v for v in choices if v not in history]
         line = self.rng.choice(pool)
         history.append(line)
-        return line
+        return line.replace("龙龙", self.pet_name)
 
     def quiet(self, now):
         return self.level == "quiet" or self.focus_until > now
 
+    def rename(self, name):
+        self.pet_name = name
+        # Recompose only scripted beats. Reports and task titles can contain
+        # the old nickname as user text and must remain byte-for-byte intact.
+        for beat in self.queue:
+            if beat.speakable and beat.text:
+                beat.text = self.pick(beat.kind)
+
     def play(self, pose, now, kind=None, *, seconds=4.2, priority=3, reply="", target="", text=None):
         kind = kind or pose
-        if text is None:
+        authored = text is None
+        if authored:
             text = self.pick(kind)
-        beat = Beat(pose, now, now + seconds, text, reply, priority, target, kind)
+        beat = Beat(pose, now, now + seconds, text, reply, priority, target, kind, authored)
         if self.action.until > now and self.action.priority > priority:
             if priority >= 2:
                 self.queue.append(beat)

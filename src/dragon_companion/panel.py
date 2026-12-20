@@ -208,8 +208,11 @@ class Panel:
         p.drawPath(tail)
         star(p, origin.x() + 21, origin.y() + 18, 6.6, "#aa7de9")
         star(p, origin.x() + 27, origin.y() + 12, 3, "#ffc15d")
-        who = ("额度演示" if self.w.program[0]=="drool" else "动作预览") if self.w.theater else "龙龙"
-        self.txt(box(34, 6, 128, 22), who, 12, LILAC, True)
+        who = ("额度演示" if self.w.program[0]=="drool" else "动作预览") if self.w.theater else self.w.pet_name
+        room = 139 if a.reply else 218
+        name_size = next((s for s in (12,11,10) if
+                          QFontMetricsF(self.w.font(s, True)).horizontalAdvance(who)<=room),10)
+        self.txt(box(34, 6, room, 22), who, name_size, LILAC, True)
         self.icon_button(box(258, 5, 27, 25), "x", "dismiss", tip="收起这条消息")
         if a.reply:
             btn = box(177, 6, 79, 24)
@@ -217,14 +220,19 @@ class Panel:
             card(p, btn, 12, "#e2d4ff" if over else "#f0e9ff", None)
             self.txt(btn.adjusted(3, 0, -11, 0), LABELS.get(a.reply, "下一个"), 11, LILAC, True, "center")
             symbol(p, "next", btn.right() - 11, btn.center().y(), LILAC)
-        font = self.w.font(14)
-        metrics = QFontMetricsF(font)
         value = a.text
         reveal = len(value) if self.w.reduced else max(1, int((age + .1) * 21))
-        lines = wrap_line(value, metrics)
+        if getattr(self.w, "bubble_value", None) != value:
+            for size in (14,13,12):
+                metrics = QFontMetricsF(self.w.font(size))
+                lines = wrap_line(value, metrics)
+                if all(metrics.horizontalAdvance(line) <= 260 for line in lines):
+                    break
+            self.w.bubble_value, self.w.bubble_layout = value, (size,lines)
+        size, lines = self.w.bubble_layout
         for i, line in enumerate(lines):
             yy = 31 + 21 * i if len(lines) == 2 else 40
-            self.txt(box(17, yy, 261, 22), line[:max(0, reveal)], 14)
+            self.txt(box(17, yy, 261, 22), line[:max(0, reveal)], size)
             reveal -= len(line)
         self.action(rect, "dismiss")
         p.restore()
@@ -236,7 +244,7 @@ class Panel:
         entries = (
             ("book", "跟进", "panel", LILAC, 73, "会话、额度和上下文"),
             ("cake", "投喂", "feed", "#508663", 62, "送一颗抹茶马卡龙"),
-            ("heart", "抱抱", "hug", "#c75d85", 62, "抱抱龙龙"),
+            ("heart", "抱抱", "hug", "#c75d85", 62, "抱抱"+self.w.pet_name),
             ("moon", "叫醒" if wake else "小睡", "wake" if wake else "nap", "#8066bb", 62, "叫醒她" if wake else "让她睡一会儿"),
             ("menu", "", "menu", MUTED, 34, "专注计时、大小、声音与更多互动"),
         )

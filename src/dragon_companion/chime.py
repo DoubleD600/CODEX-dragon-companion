@@ -14,7 +14,7 @@ lock = threading.Lock()
 
 @lru_cache(maxsize=10)
 def tone(kind):
-    notes = NOTES.get(kind, NOTES["pat"])
+    notes = NOTES.get(kind, NOTES["boop"])
     rate = 22050
     buf = io.BytesIO()
     frames = bytearray()

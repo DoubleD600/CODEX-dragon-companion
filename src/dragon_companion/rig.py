@@ -1,5 +1,6 @@
 """Longlong's transparent stage, selectable original art and per-part hit testing."""
 from datetime import datetime
+import logging
 from math import sin, cos, pi
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QRadialGradient
@@ -10,6 +11,8 @@ from .surface import Surface, channels
 from .sleeves import Sleeves
 from .quota import EMPTY_POSES
 from .skins import classic_frame, crosspet_frame, direction, resized
+from .cubism import LiveModel
+from .performance import Performer
 
 STAGE_W, STAGE_H = 320, 264
 
@@ -55,9 +58,10 @@ def cloud(p, x, y, t, tickled):
 
 class Rig:
     def __init__(self, seed=None, skin="longlong"):
-        self.surface = Surface()
-        self.dry_surface = None
-        self.sleeves = Sleeves(self.surface.textures[0])
+        self._surface = self._sleeves = self.dry_surface = None
+        self.live = self.performer = None
+        self.manual = None
+        self.fallback = False
         self.motion = Motion(seed)
         self.skin = skin
         self.costume = ""
@@ -70,8 +74,48 @@ class Rig:
         self.edge_peek = 0
         self.look_since = None
 
+    @property
+    def skin(self):
+        return self._skin
+
+    @skin.setter
+    def skin(self,value):
+        if getattr(self,"_skin",None) == value:
+            return
+        self.hit_art = None
+        self.manual = None
+        self._surface = self._sleeves = self.dry_surface = None
+        if self.live:
+            self.live.close()
+            self.live = self.performer = None
+        self._skin = value
+        self.fallback = False
+        if value == "live2d":
+            try:
+                self.live = LiveModel()
+                if not all(k in self.live.pins for k in ("left","right","side","crown")):
+                    raise ValueError("Missing prop anchors")
+                self.performer = Performer()
+            except (OSError, KeyError, ValueError, AttributeError):
+                logging.warning("Cubism assets unavailable, using original artwork")
+                self.live = None
+                self._skin = "longlong"
+                self.fallback = True
+
+    @property
+    def surface(self):
+        if self._surface is None:
+            self._surface = Surface()
+        return self._surface
+
+    @property
+    def sleeves(self):
+        if self._sleeves is None:
+            self._sleeves = Sleeves(self.surface.textures[0])
+        return self._sleeves
+
     def hit(self, pos):
-        for arm, transform in self.sleeves.hits:
+        for arm, transform in (self._sleeves.hits if self._sleeves else ()):
             pt = transform.map(pos)
             u,v = int(pt.x()),int(pt.y())
             if 0 <= u < arm.width() and 0 <= v < arm.height() and arm.pixelColor(u,v).alpha() >= 48:
@@ -90,6 +134,8 @@ class Rig:
             return None
         if im.pixelColor(int(u * im.width()), int(v * im.height())).alpha() < 48:
             return None
+        if isinstance(painted_surface, LiveModel):
+            return painted_surface.hit(u,v)
         if painted_surface is not None:
             x = u * 1280 - 640 if painted_surface.lib else u * 1000 - 500
             y = v * 1360 + 64 if painted_surface.lib else v * 1216 + 128
@@ -154,9 +200,23 @@ class Rig:
         p.translate(q.sway, -q.lift)
         factor = abs(p.deviceTransform().determinant()) ** .5
         side, articulated = 0, False
-        self.sleeves.hits.clear()
+        if self._sleeves:
+            self._sleeves.hits.clear()
         surface = None
-        if self.skin == "longlong" or dry:
+        if self.live:
+            surface = self.live
+            values = self.performer.drive(q,pose,t,age,blink,voice,pressed,swing,reduced,
+                                           snap_age is not None,self.manual)
+            angle = values["ParamTurn"]
+            side = 2 if angle>=104 else 1 if angle>=61 else 0
+            self.last_side = side
+            self.last_frame = ("depleted-" if dry else "") + f"live2d-{angle:.1f}"
+            dest = surface.rect()
+            res = min(1280,max(264,round(factor*dest.width()*1.31)))
+            # The legs alternately support weight as the torso turns.
+            p.translate(0,-abs(values["ParamStep"])*2.6)
+            im = surface.render(values,res)
+        elif self.skin == "longlong" or dry:
             if dry and self.dry_surface is None:
                 self.dry_surface = Surface(depleted=True)
             surface = self.dry_surface if dry else self.surface
@@ -211,12 +271,15 @@ class Rig:
         p.drawImage(dest, im)
         if dry:
             paint_empty(p, pose, age, q, surface, side, reduced)
-        elif self.skin == "longlong" and side == 0:
+        elif self.skin in ("longlong","live2d") and side == 0:
             if articulated:
                 self.sleeves.draw(p, pose, t, age, q)
             if age >= .18 or reduced:
                 p.save()
-                p.setOpacity(1 if reduced else clamp((age-.18)*9,0,1))
+                opacity = 1 if reduced else clamp((age-.18)*9,0,1)
+                if self.live:
+                    opacity *= clamp((51-angle)/28,0,1)
+                p.setOpacity(opacity)
                 accessory(p, pose, t, age, q)
                 p.restore()
         p.restore()

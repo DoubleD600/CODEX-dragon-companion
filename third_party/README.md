@@ -6,4 +6,9 @@
 - Noto Sans SC: SIL OFL 1.1, source https://github.com/google/fonts/tree/main/ofl/notosanssc.
 - Python 3 runtime: PSF license, https://www.python.org/psf/license/; runtime license included in distribution.
 
-Full applicable license texts are included alongside this notice. Character artwork has separate terms in ASSETS.md.
+The Live2D pipeline additionally uses two MIT-licensed components.
+
+- [Purism Core](https://github.com/SakuraMotion/PurismCore/tree/1069334965522df5d0b791e97f01e26b19c45456), Sakura Motion Project, supplies the runtime evaluation of the included model. See `vendor/purism/LICENSE` in source and `PurismCore-LICENSE.txt` in the Windows notices.
+- [moc3 builder](https://github.com/realwandering/live2d-autorig-claude/tree/9c21423559cd4dafebf4c4304f1b2dacdd9f7d31), henceketh, supplies the basis of the offline authoring code. This version adapts the builder for the model's deformers, mesh keys, opacity and draw order. See `author/moc3/LICENSE` in source and `Moc3Builder-LICENSE.txt` in the Windows notices.
+
+No proprietary Cubism SDK or reference model is bundled. Character artwork has separate terms in ASSETS.md.

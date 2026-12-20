@@ -3,3 +3,5 @@
 *.ico binary
 *.ttf binary
 *.webp binary
+*.moc3 binary
+*.cmd text eol=crlf

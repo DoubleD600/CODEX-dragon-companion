@@ -1,0 +1,129 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Longlong.moc3",
+    "Textures": [
+      "Longlong.2048/texture_00.png",
+      "Longlong.2048/texture_01.png"
+    ],
+    "DisplayInfo": "Longlong.cdi3.json",
+    "Physics": "Longlong.physics3.json",
+    "Motions": {
+      "Idle": [
+        {
+          "File": "motions/Idle.motion3.json",
+          "FadeInTime": 0.18,
+          "FadeOutTime": 0.21
+        }
+      ],
+      "Turn": [
+        {
+          "File": "motions/Turn.motion3.json",
+          "FadeInTime": 0.18,
+          "FadeOutTime": 0.21
+        }
+      ],
+      "Wave": [
+        {
+          "File": "motions/Wave.motion3.json",
+          "FadeInTime": 0.18,
+          "FadeOutTime": 0.21
+        }
+      ],
+      "Pat": [
+        {
+          "File": "motions/Pat.motion3.json",
+          "FadeInTime": 0.18,
+          "FadeOutTime": 0.21
+        }
+      ],
+      "Quota": [
+        {
+          "File": "motions/Quota.motion3.json",
+          "FadeInTime": 0.18,
+          "FadeOutTime": 0.21
+        }
+      ],
+      "Flight": [
+        {
+          "File": "motions/Flight.motion3.json",
+          "FadeInTime": 0.18,
+          "FadeOutTime": 0.21
+        }
+      ]
+    },
+    "Expressions": [
+      {
+        "Name": "Calm",
+        "File": "expressions/Calm.exp3.json"
+      },
+      {
+        "Name": "Delight",
+        "File": "expressions/Delight.exp3.json"
+      },
+      {
+        "Name": "Smile",
+        "File": "expressions/Smile.exp3.json"
+      },
+      {
+        "Name": "Wink",
+        "File": "expressions/Wink.exp3.json"
+      },
+      {
+        "Name": "Surprise",
+        "File": "expressions/Surprise.exp3.json"
+      },
+      {
+        "Name": "Sleep",
+        "File": "expressions/Sleep.exp3.json"
+      },
+      {
+        "Name": "Empty",
+        "File": "expressions/Empty.exp3.json"
+      }
+    ]
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ],
+  "HitAreas": [
+    {
+      "Id": "ArtFace",
+      "Name": "Face"
+    },
+    {
+      "Id": "ArtFlower",
+      "Name": "Flower"
+    },
+    {
+      "Id": "ArtAhoge",
+      "Name": "Ahoge"
+    },
+    {
+      "Id": "ArtDress",
+      "Name": "Dress"
+    },
+    {
+      "Id": "ArtWingNear",
+      "Name": "WingNear"
+    },
+    {
+      "Id": "ArtTail",
+      "Name": "Tail"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThreadPool
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
@@ -11,18 +11,65 @@ from . import __version__
 from .rig import Rig, STAGE_W, STAGE_H
 from .skins import ART
 from .surface import DEPLETED, SHEET, FORMAT
+from .cubism import FOLDER
+
+
+def check_window(app):
+    """Exercise the frozen Qt entry points with no prefs or real provider."""
+    from .desktop import DesktopAdapter
+    from .preview import FirstFlight, settings
+    from .ui import PetWindow
+
+    options = settings()
+    window = PetWindow(options, FirstFlight(), DesktopAdapter(options))
+    try:
+        window.welcome()
+        QThreadPool.globalInstance().waitForDone()
+        app.processEvents()
+        if not window.rig.live or not window.preview or window.tts or window.sound:
+            raise ValueError("Invalid preview defaults")
+        if [t.id for t in window.mind.tasks] != ["demo"]:
+            raise ValueError("Offline task unavailable")
+        window.set_pet_name("小梨")
+        app.processEvents()
+        if not all("小梨" in line for line in (window.windowTitle(), window.tray.toolTip(),
+                                          window.mind.action.text, window.mind.pick("voice_on"))):
+            raise ValueError("Missing local nickname")
+        window.set_pet_name("龙龙")
+        window.hide()
+        if window.timer.isActive() or window.refresh_timer.isActive() or window.audio._worker:
+            raise ValueError("Hidden pet is still active")
+        window.show_pet()
+        if not (window.timer.isActive() and window.refresh_timer.isActive()):
+            raise ValueError("Preview did not resume")
+    finally:
+        window.quitting = True
+        window.tray.hide()
+        window.close()
+        QThreadPool.globalInstance().waitForDone()
+        app.processEvents()
+        window.deleteLater()
 
 
 def verify(report: Path) -> int:
     app = QApplication.instance() or QApplication([])
     result = {"version": __version__, "ok": False}
     try:
-        rig = Rig(seed=9)
-        result["native"] = bool(rig.surface.lib)
+        rig = Rig(seed=9, skin="live2d")
+        if not rig.live:
+            raise RuntimeError("Live2D unavailable")
+        result["model_sha256"] = hashlib.sha256((FOLDER/"Longlong"/"Longlong.moc3").read_bytes()).hexdigest()
+        result["meshes"] = len(rig.live.ids)
+        result["parameters"] = len(rig.live.parameters)
+        result["native"] = True
         result["sheet_sha256"] = hashlib.sha256(SHEET.read_bytes()).hexdigest()
         result["depleted_sha256"] = hashlib.sha256(DEPLETED.read_bytes()).hexdigest()
         frames = []
         for skin, pose, age in (
+            ("live2d", "turn", 0), ("live2d", "turn", .645), ("live2d", "turn", 1.18),
+            ("live2d", "turn", 1.70), ("live2d", "turn", 2.31), ("live2d","pat",1.22),
+            ("live2d", "drool_turn", .645), ("live2d","drool_turn",1.18), ("live2d","bowl",1.22),
+            ("live2d", "wink", 1), ("live2d", "read", 1), ("live2d", "wipe", 2.1),
             ("longlong", "turn", 0), ("longlong", "turn", .65), ("longlong", "turn", 2),
             ("longlong", "read", 2), ("longlong", "pat", .72), ("longlong", "wave", .9),
             ("longlong", "drool", .33), ("longlong", "drool_turn", .65), ("longlong", "drool_turn", 2),
@@ -30,6 +77,8 @@ def verify(report: Path) -> int:
             ("crosspet", "test", 1), ("classic", "idle", 1)
         ):
             rig.skin = skin
+            if skin == "longlong":
+                result["native"] = bool(rig.surface.lib)
             image = QImage(STAGE_W, STAGE_H, FORMAT)
             image.fill(Qt.GlobalColor.transparent)
             p = QPainter(image)
@@ -41,10 +90,13 @@ def verify(report: Path) -> int:
                 raise ValueError("Invalid transparent stage")
             frames.append(hashlib.sha256(image.constBits()).hexdigest()[:16])
         result["distinct_frames"] = len(set(frames))
+        check_window(app)
+        result["offline_preview"] = result["rename"] = result["suspend_resume"] = True
         for suffix, pattern in (("webp", "crosspet/*.webp"), ("legacy", "*/*.png")):
             files = [v for v in ART.glob(pattern) if v not in (SHEET, DEPLETED)]
             result[suffix] = sum(not QImage(str(v)).isNull() for v in files)
         result["ok"] = bool(result["native"] and result["distinct_frames"] == len(frames)
+                            and result["meshes"] >= 56 and result["parameters"] >= 38
                             and result["webp"] == 57 and result["legacy"] >= 32)
     except Exception as exc:
         result["error"] = type(exc).__name__

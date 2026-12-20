@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dragon-companion"
-version = "2.0.0"
+version = "2.1.0"
 description = "A translucent desktop companion with pluggable local task providers"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-license-files = ["LICENSE", "ASSETS.md", "third_party/*"]
+license-files = ["LICENSE", "ASSETS.md", "third_party/*", "vendor/purism/LICENSE", "author/moc3/LICENSE"]
 dependencies = ["PySide6-Essentials==6.11.2", "psutil==7.2.2"]
 
 [project.scripts]
@@ -19,4 +19,10 @@ dragon-companion = "dragon_companion.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-dragon_companion = ["assets/*.ico", "assets/*.png", "assets/*/*.png", "assets/longlong/*.ico", "assets/fonts/*", "assets/crosspet/*", "puppet.c"]
+dragon_companion = [
+    "assets/*.ico", "assets/*.png", "assets/*/*.png", "assets/longlong/*.ico",
+    "assets/fonts/*", "assets/crosspet/*", "puppet.c", "stage.c", "voice.c",
+    "assets/models/Longlong/*.json", "assets/models/Longlong/*.moc3",
+    "assets/models/Longlong/Longlong.2048/*.png", "assets/models/Longlong/expressions/*.json",
+    "assets/models/Longlong/motions/*.json"
+]

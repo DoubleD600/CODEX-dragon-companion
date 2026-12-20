@@ -47,7 +47,8 @@ class PetTests(unittest.TestCase):
         self.addCleanup(d.cleanup)
         self.data = Demo()
         self.file = Path(d.name) / "companion.json"
-        self.w = w = PetWindow(Settings(),self.data,self.data,self.file)
+        # Keep the entire 2.0 gesture and artwork suite on the original rig.
+        self.w = w = PetWindow(Settings(skin="longlong"),self.data,self.data,self.file)
         w.timer.stop()
         w.refresh_timer.stop()
         QThreadPool.globalInstance().waitForDone()

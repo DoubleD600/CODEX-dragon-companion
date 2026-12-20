@@ -40,8 +40,14 @@ class PublicTests(unittest.TestCase):
             self.assertTrue((ROOT / path).is_file(), path)
         self.assertEqual({p.name for p in files if p.parts[0] == "examples"},
                          {"demo.json", "snapshot.json", "snapshot.schema.json"})
-        for name in ("docs/media/longlong.webp", "docs/INTEGRATION.md", "docs/GUIDE.md"):
+        for name in ("docs/media/longlong.webp", "docs/INTEGRATION.md", "docs/GUIDE.md",
+                     "docs/LIVE2D.md", "docs/media/live2d.webp", "docs/media/angles.png",
+                     "docs/media/expressions.png", "Preview-Longlong.cmd",
+                     "vendor/purism/LICENSE", "author/moc3/LICENSE", "author/assets/prompt.md",
+                     "src/dragon_companion/assets/models/Longlong/Longlong.moc3"):
             self.assertIn(Path(name), files)
+        self.assertTrue(all(p.relative_to(ROOT) in files for p in PACK["model_files"]()))
+        self.assertFalse(any(path.suffix.lower() in (".exe", ".dll", ".pyd", ".so") for path in files))
         demo = json.loads((ROOT / "examples/snapshot.json").read_text(encoding="utf-8"))
         self.assertEqual(set(demo), {"tasks", "rate_limits"})
 

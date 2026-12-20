@@ -53,6 +53,6 @@ jobs:
           $version = python -c "import dragon_companion as d; print('v' + d.__version__)"
           if ($version -ne $env:GITHUB_REF_NAME) {throw "Release version mismatch"}
           $archives = (Get-ChildItem -LiteralPath dist -Filter '*.zip').FullName
-          if ($archives.Count -ne 2) {throw "Expected the Windows and source archives"}
+          if ($archives.Count -ne 3) {throw "Expected the Windows, model and source archives"}
           gh release create $version --verify-tag --title "龙龙 $version · CODEX Dragon Companion" --notes-file RELEASE_NOTES.md $archives dist/SHA256SUMS.txt
           if ($LASTEXITCODE -ne 0) {throw "Release creation failed"}

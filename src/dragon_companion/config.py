@@ -3,6 +3,7 @@ import os
 import sys
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
+from .identity import DEFAULT_NAME, nickname
 
 
 def config_directory():
@@ -31,6 +32,9 @@ class Settings:
     chatter: str = "normal"
     reduced_motion: bool = False
     sound: bool = False
+    pet_name: str = DEFAULT_NAME
+    tts: bool = False
+    skin: str = "live2d"
 
     @property
     def codex_home(self):
@@ -50,6 +54,12 @@ class Settings:
             if key in data:
                 data[key] = tuple(data[key])
         settings = cls(**data)
+        settings.pet_name = nickname(settings.pet_name)
+        if settings.skin not in ("longlong","live2d","classic","crosspet"):
+            raise ValueError("Unknown appearance")
+        for key in ("sound","tts","reduced_motion"):
+            if not isinstance(getattr(settings,key), bool):
+                raise ValueError(f"{key} must be true or false")
         if settings.refresh_seconds < 1 or settings.scale <= 0:
             raise ValueError("refresh_seconds must be >= 1 and scale must be positive")
         if settings.chatter not in ("quiet", "normal", "lively") or settings.sleep_seconds < 0:

@@ -4,6 +4,7 @@ import logging
 from math import isfinite
 from pathlib import Path
 from .skins import SKINS, COSTUMES
+from .identity import nickname
 
 
 def read_prefs(path):
@@ -13,7 +14,12 @@ def read_prefs(path):
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return {}
-        prefs = {k: data[k] for k in ("sound", "reduced_motion", "dock", "friend") if isinstance(data.get(k), bool)}
+        prefs = {k: data[k] for k in ("sound", "tts", "reduced_motion", "dock", "friend") if isinstance(data.get(k), bool)}
+        if "pet_name" in data:
+            try:
+                prefs["pet_name"] = nickname(data["pet_name"])
+            except ValueError:
+                pass
         for k, allowed in (("skin", SKINS), ("costume", COSTUMES)):
             if isinstance(data.get(k), str) and data[k] in allowed:
                 prefs[k] = data[k]

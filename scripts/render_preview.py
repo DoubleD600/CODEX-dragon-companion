@@ -70,7 +70,7 @@ def scene_data(what):
 
 def setup():
     # Bypass the user's settings, saved focus, data providers and desktop adapter.
-    settings = Settings(provider="json", desktop_processes=(), task_url="", new_chat_url="")
+    settings = Settings(provider="json", desktop_processes=(), task_url="", new_chat_url="",skin="longlong")
     w = PetWindow(settings, Demo(), None, prefs_path=None)
     w.timer.stop()
     w.refresh_timer.stop()

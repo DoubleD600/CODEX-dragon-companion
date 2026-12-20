@@ -7,7 +7,8 @@ from PySide6.QtGui import QImage
 from PySide6.QtCore import Qt
 
 ART = Path(__file__).parent / "assets"
-SKINS = {"longlong": "龙龙 · 三视图原画", "crosspet": "CrossPet · 白龙动作集", "classic": "初版 · 白发龙娘"}
+SKINS = {"live2d": "龙龙 · Live2D", "longlong": "龙龙 · 原画",
+         "crosspet": "CrossPet · 白龙动作集", "classic": "初版 · 白发龙娘"}
 POSES = {
     "idle": "idle", "read": "reading", "write": "writing", "run": "running", "test": "running",
     "think": "thinking", "ask": "asking", "search": "searching", "delegate": "delegating",

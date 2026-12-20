@@ -1,0 +1,238 @@
+{
+  "Version": 3,
+  "Parameters": [
+    {
+      "Id": "ParamTurn",
+      "GroupId": "",
+      "Name": "转身 · 正面到背面"
+    },
+    {
+      "Id": "ParamBreath",
+      "GroupId": "",
+      "Name": "呼吸"
+    },
+    {
+      "Id": "ParamBodyAngleZ",
+      "GroupId": "",
+      "Name": "身体倾斜"
+    },
+    {
+      "Id": "ParamAngleZ",
+      "GroupId": "",
+      "Name": "歪头"
+    },
+    {
+      "Id": "ParamAngleX",
+      "GroupId": "",
+      "Name": "回眸"
+    },
+    {
+      "Id": "ParamAngleY",
+      "GroupId": "",
+      "Name": "抬头"
+    },
+    {
+      "Id": "ParamDepleted",
+      "GroupId": "",
+      "Name": "额度用完"
+    },
+    {
+      "Id": "ParamCheek",
+      "GroupId": "",
+      "Name": "害羞"
+    },
+    {
+      "Id": "ParamShine",
+      "GroupId": "",
+      "Name": "星星眼"
+    },
+    {
+      "Id": "ParamMouthOpenY",
+      "GroupId": "",
+      "Name": "说话"
+    },
+    {
+      "Id": "ParamMouthForm",
+      "GroupId": "",
+      "Name": "嘴角"
+    },
+    {
+      "Id": "ParamBrow",
+      "GroupId": "",
+      "Name": "眉梢"
+    },
+    {
+      "Id": "ParamDrip",
+      "GroupId": "",
+      "Name": "水珠"
+    },
+    {
+      "Id": "ParamEyeBallX",
+      "GroupId": "",
+      "Name": "视线 · 横向"
+    },
+    {
+      "Id": "ParamEyeBallY",
+      "GroupId": "",
+      "Name": "视线 · 纵向"
+    },
+    {
+      "Id": "ParamEyeLSmile",
+      "GroupId": "",
+      "Name": "笑眼 · 左"
+    },
+    {
+      "Id": "ParamEyeRSmile",
+      "GroupId": "",
+      "Name": "笑眼 · 右"
+    },
+    {
+      "Id": "ParamEyeROpen",
+      "GroupId": "",
+      "Name": "睁眼 R"
+    },
+    {
+      "Id": "ParamEyeLOpen",
+      "GroupId": "",
+      "Name": "睁眼 L"
+    },
+    {
+      "Id": "ParamDab",
+      "GroupId": "",
+      "Name": "擦嘴"
+    },
+    {
+      "Id": "ParamHairBack",
+      "GroupId": "",
+      "Name": "后发 · 发根"
+    },
+    {
+      "Id": "ParamHairTip",
+      "GroupId": "",
+      "Name": "后发 · 发尾"
+    },
+    {
+      "Id": "ParamHairFront",
+      "GroupId": "",
+      "Name": "刘海"
+    },
+    {
+      "Id": "ParamHairL",
+      "GroupId": "",
+      "Name": "侧发 · 左"
+    },
+    {
+      "Id": "ParamHairR",
+      "GroupId": "",
+      "Name": "侧发 · 右"
+    },
+    {
+      "Id": "ParamAhoge",
+      "GroupId": "",
+      "Name": "呆毛"
+    },
+    {
+      "Id": "ParamTassel",
+      "GroupId": "",
+      "Name": "流苏"
+    },
+    {
+      "Id": "ParamSkirtL",
+      "GroupId": "",
+      "Name": "裙摆 · 左"
+    },
+    {
+      "Id": "ParamSkirtR",
+      "GroupId": "",
+      "Name": "裙摆 · 右"
+    },
+    {
+      "Id": "ParamStep",
+      "GroupId": "",
+      "Name": "重心"
+    },
+    {
+      "Id": "ParamWingL",
+      "GroupId": "",
+      "Name": "左翅"
+    },
+    {
+      "Id": "ParamWingR",
+      "GroupId": "",
+      "Name": "右翅"
+    },
+    {
+      "Id": "ParamTailRoot",
+      "GroupId": "",
+      "Name": "尾巴 · 根部"
+    },
+    {
+      "Id": "ParamTailTip",
+      "GroupId": "",
+      "Name": "尾巴 · 尖端"
+    },
+    {
+      "Id": "ParamArmL",
+      "GroupId": "",
+      "Name": "左手"
+    },
+    {
+      "Id": "ParamElbowL",
+      "GroupId": "",
+      "Name": "左肘"
+    },
+    {
+      "Id": "ParamArmR",
+      "GroupId": "",
+      "Name": "右手"
+    },
+    {
+      "Id": "ParamElbowR",
+      "GroupId": "",
+      "Name": "右肘"
+    }
+  ],
+  "ParameterGroups": [],
+  "Parts": [
+    {
+      "Id": "PartFace",
+      "Name": "Face"
+    },
+    {
+      "Id": "PartEyes",
+      "Name": "Eyes"
+    },
+    {
+      "Id": "PartHair",
+      "Name": "Hair"
+    },
+    {
+      "Id": "PartCrown",
+      "Name": "Crown"
+    },
+    {
+      "Id": "PartEars",
+      "Name": "Ears"
+    },
+    {
+      "Id": "PartDress",
+      "Name": "Dress"
+    },
+    {
+      "Id": "PartBody",
+      "Name": "Body"
+    },
+    {
+      "Id": "PartSleeves",
+      "Name": "Sleeves"
+    },
+    {
+      "Id": "PartWings",
+      "Name": "Wings"
+    },
+    {
+      "Id": "PartTail",
+      "Name": "Tail"
+    }
+  ]
+}

@@ -9,11 +9,39 @@ from pathlib import Path
 from .config import Settings, config_directory
 from .desktop import DesktopAdapter
 from .providers import make_provider
+from . import __version__
+
+
+def profile(preview=False):
+    # A new minor version may be tried alongside a running older companion.
+    version = __version__.rsplit(".", 1)[0]
+    return config_directory() / (("preview-" if preview else "") + version)
+
+
+def preferences(directory, config=None, preview=False):
+    from .preferences import read_prefs, save_prefs
+    prefs = directory / "companion.json"
+    if preview:
+        return prefs
+    legacy = config_directory() / "companion.json"
+    if config:
+        legacy = config.with_suffix(".pet.json")
+        prefs = config.with_suffix("." + directory.name + ".pet.json")
+    if not prefs.exists() and legacy.is_file():
+        old = read_prefs(legacy)
+        # The 2.0 default should not hide a newly installed Live2D model.
+        if old.get("skin") == "longlong":
+            old.pop("skin")
+        if old:
+            save_prefs(prefs, old)
+    return prefs
 
 
 def main():
     parser = argparse.ArgumentParser(description="Dragon Companion desktop pet")
     parser.add_argument("--config", type=Path)
+    parser.add_argument("--preview", action="store_true",
+                        help="Run a fictional 66-second offline story in an independent profile")
     parser.add_argument("--watch-codex", action="store_true")
     parser.add_argument("--snapshot", action="store_true")
     parser.add_argument("--snapshot-output", type=Path)
@@ -27,11 +55,18 @@ def main():
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         from .diagnose import verify
         return verify(args.self_test)
-    directory = config_directory()
+    if args.preview and (args.config or args.watch_codex or args.install_startup or
+                         args.install_shortcut or args.remove_startup):
+        parser.error("--preview uses isolated settings. Start it on its own.")
+    directory = profile(args.preview)
     directory.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename=directory / "app.log", level=logging.WARNING,
                         format="%(asctime)s %(levelname)s %(message)s")
-    settings = Settings.load(args.config)
+    if args.preview:
+        from .preview import settings as preview_settings, FirstFlight
+        settings = preview_settings()
+    else:
+        settings = Settings.load(args.config)
     desktop = DesktopAdapter(settings)
     if args.install_startup or args.remove_startup:
         desktop.install_shortcut("startup", remove=args.remove_startup)
@@ -39,7 +74,7 @@ def main():
     if args.install_shortcut:
         desktop.install_shortcut("desktop")
         return
-    provider = make_provider(settings)
+    provider = FirstFlight() if args.preview else make_provider(settings)
     if args.snapshot or args.snapshot_output:
         content = json.dumps(asdict(provider.snapshot()), ensure_ascii=False, indent=2)
         if args.snapshot_output:
@@ -53,7 +88,7 @@ def main():
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QApplication
     app = QApplication(sys.argv[:1])
-    app.setApplicationDisplayName("龙龙 · 桌面伙伴")
+    app.setApplicationDisplayName(settings.pet_name + " · 桌面伙伴")
     app.setQuitOnLastWindowClosed(False)
     if args.watch_codex:
         import subprocess
@@ -85,7 +120,7 @@ def main():
             socket.waitForBytesWritten(1000)
         return
     from .ui import PetWindow
-    prefs = (args.config.with_suffix(".pet.json") if args.config else directory / "companion.json")
+    prefs = preferences(directory, args.config, args.preview)
     window = PetWindow(settings, provider, desktop, prefs)
     QLocalServer.removeServer(socket_name)
     server = QLocalServer()
@@ -97,6 +132,8 @@ def main():
         connection.deleteLater()
     server.newConnection.connect(show_existing)
     window.show_pet()
+    if args.preview:
+        window.welcome()
     result = app.exec()
     from PySide6.QtCore import QThreadPool
     QThreadPool.globalInstance().waitForDone()

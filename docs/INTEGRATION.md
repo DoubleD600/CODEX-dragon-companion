@@ -18,12 +18,14 @@
 | `hover_delay_ms` | `380` | 悬停到出现工具条的毫秒数 |
 | `sleep_seconds` | `480` | 空闲自动睡眠秒数，设 0 关闭自动小睡 |
 | `chatter` | `"normal"` | `quiet` 只回应互动，`normal` 偶尔搭话，`lively` 更主动 |
-| `reduced_motion`、`sound` | `false` | 降低动态效果、Windows 轻提示音 |
+| `pet_name` | `"龙龙"` | 名字会先去掉首尾空白，按 Unicode NFC 规范化。1 至 12 个码点，需包含可见字符 |
+| `skin` | `"live2d"` | `live2d` 模型、`longlong` 原画、`crosspet` 白龙动作集、`classic` 初版 |
+| `reduced_motion`、`sound`、`tts` | `false` | 依次为减少动态效果、Windows 轻提示音、本机台词朗读。均使用 JSON 布尔值 |
 | `desktop_processes` | `["ChatGPT.exe","Codex.exe"]` | 识别桌面窗口的进程名 |
 | `desktop_command` | `[]` | 自定义启动命令的参数数组。只使用自己信任的可执行文件 |
 | `task_url`、`new_chat_url` | `codex://threads/{id}`、`codex://threads/new` | 系统链接模板，任务 ID 会先 URL 编码。空字符串禁用对应跳转 |
 
-菜单偏好在配置之上生效。默认偏好写入 `companion.json`，自定义配置写入同名 `.pet.json`。一个用户通常只运行一个桌宠，更换配置前请从托盘退出旧实例。
+菜单偏好在配置之上生效。日常偏好为 `2.1/companion.json`，自定义配置 `X.json` 对应 `X.2.1.pet.json`。首次使用会从未分版本的旧文件迁移有效项，跳过旧默认外观。`--preview` 使用 `preview-2.1/companion.json`，不迁移、不读默认配置。日常和试飞各有一把实例锁，日常模式更换配置前先从托盘退出该实例。
 
 ## 命令行
 
@@ -31,11 +33,12 @@
 
 | 参数 | 用途 |
 | --- | --- |
+| `--preview` | 用内置的 66 秒虚构项目启动。可单独导出模拟快照，不能与 `--config`、监视器或快捷方式安装参数混用 |
 | `--config path` | 指定 JSON 配置 |
 | `--watch-codex` | 保持监视进程，桌面端从关闭变为打开时拉起桌宠 |
 | `--install-shortcut` | 创建或更新 Windows 桌面快捷方式 |
 | `--install-startup` / `--remove-startup` | 创建或删除 Windows 登录时启动监视器的快捷方式。自动生成的快捷方式使用默认配置 |
-| `--self-test check.json` | 只检查内置图像与渲染器并写入摘要，无需账号 |
+| `--self-test check.json` | 离屏检查内置素材、模型、改名、离线试飞、隐藏与恢复，写入摘要，无需账号 |
 | `--snapshot` | 输出一次数据源结果。无标准输出的窗口程序会保存到设置目录的 `snapshot.json` |
 | `--snapshot-output path` | 将诊断快照写到指定路径。**含实际任务标题、项目标识与用量，请勿公开** |
 
@@ -86,7 +89,45 @@ tmp.replace("snapshot.json")
 | `rate_limits.primary`、`rate_limits.secondary` | 两个独立额度窗口，分别给出已用百分比 `used_percent`、时长 `window_minutes`、预计重置时间 `resets_at`。缺少百分比时忽略该窗口 |
 | `rate_at`、`error` | 用量采样时间和可选错误说明。避免把命令、路径和私密原文写进错误说明 |
 
-如需直接接入 Python，在 [models.py](https://github.com/DoubleD600/CODEX-dragon-companion/blob/v2.0.0/src/dragon_companion/models.py) 的 `TaskProvider` 协议下实现 `snapshot() -> Snapshot`，再在 `providers.make_provider` 中注册。耗时读取放在后台，不要在提供器中操作 Qt 界面。
+如需直接接入 Python，在 `src/dragon_companion/models.py` 的 `TaskProvider` 协议下实现 `snapshot() -> Snapshot`，再在 `providers.make_provider` 中注册。耗时读取放在后台，不要在提供器中操作 Qt 界面。
+
+## 语音与提示音接口
+
+`audio.py` 提供两个独立的 Python 协议，默认实现仅在 Windows 启用。没有常驻语音进程，也不会查找或运行配置文件中指定的外部插件。
+
+| 接口 | 调用方式 |
+| --- | --- |
+| `Voice.speak(plain_text)` | 非阻塞开始或替换一句纯文本。`busy()` 返回是否仍在播放，`close()` 停止并释放当前引擎。构造和这三个方法在同一个工作线程中运行 |
+| `CuePlayer.play(event)` | 只传事件字符串。此方法由界面调用，须快速返回。内置音色包括 `done`、`break`、`feed`、`boop`、`oops`、`cloud`、`pat`，其他事件使用短音 |
+
+开发者可在 `PetWindow` 创建 `Audio` 的位置注入实现。下例在测试中记录调用次数，全程静音。
+
+```python
+from dragon_companion.audio import Audio
+
+counts = {"spoken": 0, "cues": 0}
+
+class SilentVoice:
+    def speak(self, plain_text):
+        counts["spoken"] += 1
+
+    def busy(self):
+        return False
+
+    def close(self):
+        pass
+
+class SilentCues:
+    def play(self, event):
+        counts["cues"] += 1
+
+audio = Audio(voice=SilentVoice, cues=SilentCues())
+audio.effect("pat")
+# 正常由界面检查开关及专注状态后调用 audio.announce(mind.action)
+audio.stop(wait=True)
+```
+
+语音参数接收**工厂**，提示音参数接收**实例**。`announce` 只放行 `Mind.play` 从内置台词库选出的 `speakable` 节拍。传入 `text=` 的报告或其他动态文字会中止朗读，不交给引擎。内置引擎通过本机 SAPI 读纯文本，单个声音实例优先选择普通话，不修改系统首选项。新台词覆盖等待中的旧台词。隐藏、专注和关闭朗读时停止，读完释放。引擎异常通过 `failed` 回调通知界面，回调来自工作线程，需用信号切回主线程。
 
 ## 构建和测试
 
@@ -97,7 +138,7 @@ python -m venv .venv
 .\scripts\build.ps1 -Python .\.venv\Scripts\python.exe
 ```
 
-脚本安装项目与构建依赖，编译原生模块、生成图标、执行测试、打包、运行离屏自检并校验两份 ZIP。输出目录为 `dist`，请先退出正在占用该目录的桌宠。依赖已经安装时可加 `-SkipInstall`。只开发源码时参见[首页命令](../README.md#从源码运行)。
+脚本安装项目与构建依赖，编译原生模块、生成图标、执行测试、打包、运行离屏自检并校验桌宠、模型、源码三份 ZIP。输出目录为 `dist`，请先退出正在占用该目录的桌宠。依赖已经安装时可加 `-SkipInstall`。只开发源码时参见[首页命令](../README.md#从源码运行)。
 
 持续集成对主分支、拉取请求和版本标签执行测试。Windows 与 Ubuntu 均通过后，在 Windows 构建便携包。版本号匹配的 `v*` 标签触发 GitHub Release，说明取自 `RELEASE_NOTES.md`。演示视频单独录制。
 
@@ -107,9 +148,13 @@ python -m venv .venv
 
 ```powershell
 python -m pip install imageio-ffmpeg
+python scripts/stage_show.py --loop --video
+python scripts/identity_preview.py
 python scripts/render_preview.py --output preview --video
 python scripts/render_preview.py --output preview --video --quota
 python scripts/render_readme.py
 ```
 
-前两次录制生成两段无声 MP4 和关键帧 PNG。省略 `--video` 只输出静帧。最后一条生成首页循环动图，使用 `--proof` 可只检查若干静帧。不同系统的字体和编码器可能改变像素细节。
+`stage_show.py` 生成 2.1 的角度、表情图、首页动图和 `dist/Longlong-2.1.mp4`，视频为 44 秒无声 H.264。去掉两个开关可只检查静帧。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
+
+模型单独导出与 Cubism 交叉检查见[模型手册](LIVE2D.md)。命令 `python scripts/measure.py --seconds 8 --output build/measure.json` 用空快照驱动离屏窗口，测量绘制、内存、刷新次数。加 `--skin longlong` 测原画，`--scale 1.5` 可检查放大场景。读数含义和限制见[验证记录](../VALIDATION.md)。

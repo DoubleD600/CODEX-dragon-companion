@@ -1,0 +1,22 @@
+{
+  "Type": "Live2D Expression",
+  "FadeInTime": 0.15,
+  "FadeOutTime": 0.14,
+  "Parameters": [
+    {
+      "Id": "ParamDepleted",
+      "Value": 1,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamCheek",
+      "Value": 0.92,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamDrip",
+      "Value": 0.72,
+      "Blend": "Overwrite"
+    }
+  ]
+}

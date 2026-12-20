@@ -17,5 +17,8 @@
   "chatter": "normal",
   "sleep_seconds": 480,
   "sound": false,
+  "tts": false,
+  "pet_name": "龙龙",
+  "skin": "live2d",
   "reduced_motion": false
 }

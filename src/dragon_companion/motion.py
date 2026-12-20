@@ -214,7 +214,7 @@ class Motion:
         target = goal(pose, t, a, gaze, int(pressed), swing, reduced)
         dt = t - self.last
         self.last = t
-        if self.q is None or dt > .45 or dt < 0 or snap_age is not None:
+        if self.q is None or dt > .45 or dt < 0 or snap_age is not None or reduced:
             self.q, self.vel = target, Pose()
             self.blink_at = t + self.rng.uniform(1.7, 4.3)
         else:

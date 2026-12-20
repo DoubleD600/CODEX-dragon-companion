@@ -6,6 +6,7 @@ from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QMenu
 
 from .skins import SKINS, COSTUMES
+from .identity import ask_name, menu_text
 
 STYLE = """
 QMenu {background:#fffdff; color:#423451; border:1px solid #ded5ef; border-radius:13px; padding:6px;}
@@ -59,29 +60,31 @@ def main_menu(w, tray=False):
     def build():
         menu.clear()
         m = w.mind
+        name = menu_text(w.pet_name)
         if tray:
-            item(menu, "叫龙龙出来", w.show_pet)
+            item(menu, f"叫{name}出来", w.show_pet)
         item(menu, "跟到哪儿了？", lambda: w.act("report"))
         item(menu, "会话与额度", lambda: w.open_panel(True))
         follow = menu.addMenu("跟进范围")
         fill_focus(w, follow, m.current)
         fun = menu.addMenu("陪我一会儿")
         if m.quota.empty:
-            item(fun, "给龙龙擦擦嘴", lambda: w.act("wipe"))
+            item(fun, f"给{name}擦擦嘴", lambda: w.act("wipe"))
             item(fun, "拿碗接住", lambda: w.act("bowl"))
             item(fun, "问问几点重置", lambda: w.act("quota"))
             fun.addSeparator()
         for code, label in (("turn", "转个身"), ("praise", "夸夸龙龙"), ("feed", "投喂抹茶马卡龙"), ("hug", "抱一下"), ("tea", "一起喝茶"),
                             ("cloud", "戳戳小泡"), ("again", "说说悄悄话")):
-            item(fun, label, lambda code=code: w.act(code))
+            item(fun, label.replace("龙龙",name), lambda code=code: w.act(code))
         item(fun, "叫醒她" if m.manual_nap or m.asleep else "抱着星星睡一会儿",
              lambda: w.act("wake" if m.manual_nap or m.asleep else "nap"))
         fun.addSeparator()
         item(fun, "停止额度小剧场" if w.theater and w.program[0]=="drool" else "额度耗尽小剧场", w.quota_preview)
         item(fun, "停止动作预览" if w.theater and w.program[0]=="wave" else "动作预览  ·  轮播", w.toggle_showcase)
-        art = menu.addMenu("龙龙的外观")
+        item(menu, "改名字…", lambda: ask_name(w))
+        art = menu.addMenu(f"{name}的外观")
         for skin, label in SKINS.items():
-            item(art, label, lambda k=skin: w.set_skin(k), w.rig.skin == skin and not w.rig.costume)
+            item(art, label.replace("龙龙",name), lambda k=skin: w.set_skin(k), w.rig.skin == skin and not w.rig.costume)
         clothes = art.addMenu("CrossPet 节日装")
         for key, label in COSTUMES.items():
             item(clothes, label, lambda k=key: w.set_skin("crosspet",k), w.rig.costume == key)
@@ -103,10 +106,14 @@ def main_menu(w, tray=False):
         prefs.addSeparator()
         if sys.platform == "win32":
             item(prefs, "轻提示音", lambda: w.toggle("sound"), w.sound)
+            item(prefs, "本机朗读台词", lambda: w.toggle("tts"), w.tts)
         item(prefs, "减少动态效果", lambda: w.toggle("reduced"), w.reduced)
         item(prefs, "拖到边缘时探头", lambda: w.toggle("dock"), w.dock)
-        item(prefs, "回到屏幕右下角", w.reset_position)
-        item(menu, "打开 Codex", lambda: w.safe(w.desktop.focus))
+        item(prefs, "回到屏幕下方" if w.preview else "回到屏幕右下角", w.reset_position)
+        if w.preview:
+            item(menu, "重播棉花糖号试飞", w.replay)
+        else:
+            item(menu, "打开 Codex", lambda: w.safe(w.desktop.focus))
         menu.addSeparator()
         item(menu, "藏到托盘", w.hide)
         item(menu, "退出桌宠", w.quit_app)
