@@ -68,15 +68,15 @@ def scene_data(what):
                     "secondary":{"used_percent":59,"window_minutes":10080,"resets_at":WALL+360000}})
 
 
-def setup():
+def setup(skin="longlong"):
     # Bypass the user's settings, saved focus, data providers and desktop adapter.
-    settings = Settings(provider="json", desktop_processes=(), task_url="", new_chat_url="",skin="longlong")
+    settings = Settings(provider="json", desktop_processes=(), task_url="", new_chat_url="",skin=skin)
     w = PetWindow(settings, Demo(), None, prefs_path=None)
     w.timer.stop()
     w.refresh_timer.stop()
     QThreadPool.globalInstance().waitForDone()
     QApplication.processEvents()
-    w.rig = Rig(7)
+    w.rig = Rig(7,skin)
     w.mind = Mind(settings, 0, 3)
     w.mind.had_greeting = True
     w.frame_time = 0

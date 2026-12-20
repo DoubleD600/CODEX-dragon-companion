@@ -11,9 +11,37 @@ from dragon_companion.providers import JsonProvider, make_provider
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = runpy.run_path(str(ROOT / "scripts/package.py"))
+NOTES = runpy.run_path(str(ROOT / "scripts/release_notes.py"))
 
 
 class PublicTests(unittest.TestCase):
+    def test_public_downloads_and_media(self):
+        version = PACK["VERSION"]
+        for file in ("README.md", "RELEASE_NOTES.md"):
+            source = (ROOT / file).read_text(encoding="utf-8")
+            for name in (f"DragonCompanion-v{version}-windows-x64.zip",
+                         f"Longlong-v{version}-Cubism.zip",
+                         f"dragon-companion-v{version}-source.zip",
+                         "Longlong-" + version.rsplit(".", 1)[0] + ".mp4", "SHA256SUMS.txt"):
+                self.assertIn(NOTES["DOWNLOAD"] + name, source)
+            output = NOTES["render"](source)
+            for target in NOTES["LINK"].findall(output):
+                self.assertTrue(target.startswith("https://"), target)
+            self.assertIn(f"/v{version}/docs/media/quota.webp", output)
+        with self.assertRaises(ValueError):
+            NOTES["render"]("[broken](docs/private-file.md)")
+
+    def test_press_kit_has_only_fictional_inputs(self):
+        import sys
+        with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+            from render_preview import scene_data
+        snapshot = scene_data("test")
+        self.assertEqual([(t.id,t.project) for t in snapshot.tasks],
+                         [("one","云朵港"),("two","星屑烘焙坊"),("three","薄荷镇"),("four","云朵港")])
+        self.assertEqual(snapshot.rate_limits["primary"]["used_percent"],23)
+        for name in ("mission.png", "quota.webp", "nickname.png", "live2d.webp", "angles.png"):
+            self.assertIn("docs/media/"+name, PACK["DOCS"])
+
     def test_demo_is_offline_and_uses_only_synthetic_data(self):
         options = Settings.load(ROOT / "examples/demo.json")
         with patch("dragon_companion.providers.CodexProvider", side_effect=AssertionError):

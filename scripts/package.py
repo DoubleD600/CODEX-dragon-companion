@@ -15,12 +15,13 @@ SRC = ROOT / "src" / "dragon_companion"
 MODEL = SRC / "assets" / "models" / "Longlong"
 VERSION = runpy.run_path(str(SRC / "__init__.py"))["__version__"]
 DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
-        "RELEASE_NOTES.md", "config.example.json", "longlong-preview.png", "VALIDATION.md",
-        "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md", "docs/media/longlong.webp",
+        "RELEASE_NOTES.md", "config.example.json", "VALIDATION.md",
+        "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md",
         "docs/media/live2d.webp", "docs/media/angles.png", "docs/media/expressions.png",
-        "docs/media/wipe.png", "docs/media/bowl.png", "docs/media/nickname.png",
+        "docs/media/mission.png", "docs/media/quota.webp", "docs/media/nickname.png",
         "examples/demo.json", "examples/snapshot.json", "examples/snapshot.schema.json")
 CODE = ("launcher.py", "dragon-companion.spec", "Preview-Longlong.cmd", ".gitignore", ".gitattributes",
+        "longlong-preview.png", "docs/media/longlong.webp", "docs/media/wipe.png", "docs/media/bowl.png",
         "pyproject.toml", "requirements-build.txt", "preview.png", "ui-preview.png",
         ".github/workflows/ci.yml", "scripts/crosspet-v1.3.10.json")
 

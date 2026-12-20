@@ -2,6 +2,8 @@
 
 ## 2.1.0 · 龙龙
 
+[下载与发布说明](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v2.1.0) · [44 秒演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1.mp4)
+
 - 新增「龙龙 · Live2D」与独立 Cubism 模型包。Shift 横拖可以停在正面、侧脸、背影之间，保留 2.0「龙龙 · 原画」。
 - 按角度重做五官、脸型、头发、饰物、翅膀、尾巴与裙摆。额度用完时同一模型换上放空脸，擦嘴会收起水珠。
 - 右键可改名、恢复名字。增加两条独立的本机声音接口，朗读和轻提示音默认均关闭。

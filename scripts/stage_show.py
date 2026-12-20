@@ -267,10 +267,15 @@ def encode(output,fps,count,size,make,flags):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--video",action="store_true")
+    parser.add_argument("--film-only",action="store_true",
+                        help="Export the release film without rewriting tracked artwork")
     parser.add_argument("--loop",action="store_true")
     opts=parser.parse_args()
     app=QApplication([])
     configure()
+    if opts.film_only:
+        encode_film()
+        return
     plates()
     if not opts.video and not opts.loop:
         r=actor()
@@ -283,8 +288,12 @@ def main():
         encode(MEDIA/"live2d.webp",24,132,BANNER,banner,
                ["-codec:v","libwebp_anim","-pix_fmt","bgra","-quality","87","-compression_level","5","-loop","0"])
     if opts.video:
-        encode(DIST/"Longlong-2.1.mp4",FPS,round(FPS*DURATION),FILM,film_frame,
-               ["-codec:v","libx264","-crf","16","-preset","medium","-pix_fmt","yuv420p","-movflags","+faststart"])
+        encode_film()
+
+
+def encode_film():
+    encode(DIST/"Longlong-2.1.mp4",FPS,round(FPS*DURATION),FILM,film_frame,
+           ["-codec:v","libx264","-crf","16","-preset","medium","-pix_fmt","yuv420p","-movflags","+faststart"])
 
 
 if __name__=="__main__":

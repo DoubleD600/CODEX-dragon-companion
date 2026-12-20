@@ -38,12 +38,13 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONUTF8: '1'
-        run: ./scripts/build.ps1
+        run: ./scripts/build.ps1 -ReleaseMedia
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
           path: |
             dist/*.zip
+            dist/Longlong-2.1.mp4
             dist/SHA256SUMS.txt
       - if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
@@ -54,5 +55,7 @@ jobs:
           if ($version -ne $env:GITHUB_REF_NAME) {throw "Release version mismatch"}
           $archives = (Get-ChildItem -LiteralPath dist -Filter '*.zip').FullName
           if ($archives.Count -ne 3) {throw "Expected the Windows, model and source archives"}
-          gh release create $version --verify-tag --title "龙龙 $version · CODEX Dragon Companion" --notes-file RELEASE_NOTES.md $archives dist/SHA256SUMS.txt
+          $film = 'dist/Longlong-2.1.mp4'
+          if (-not (Test-Path -LiteralPath $film)) {throw 'Missing offline demo'}
+          gh release create $version --verify-tag --latest --title "龙龙 $version · Live2D、改名与本机朗读" --notes-file build/github-release.md $archives $film dist/SHA256SUMS.txt
           if ($LASTEXITCODE -ne 0) {throw "Release creation failed"}

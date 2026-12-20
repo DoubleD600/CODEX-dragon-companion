@@ -140,7 +140,7 @@ python -m venv .venv
 
 脚本安装项目与构建依赖，编译原生模块、生成图标、执行测试、打包、运行离屏自检并校验桌宠、模型、源码三份 ZIP。输出目录为 `dist`，请先退出正在占用该目录的桌宠。依赖已经安装时可加 `-SkipInstall`。只开发源码时参见[首页命令](../README.md#从源码运行)。
 
-持续集成对主分支、拉取请求和版本标签执行测试。Windows 与 Ubuntu 均通过后，在 Windows 构建便携包。版本号匹配的 `v*` 标签触发 GitHub Release，说明取自 `RELEASE_NOTES.md`。演示视频单独录制。
+持续集成对主分支、拉取请求和版本标签执行测试。Windows 与 Ubuntu 均通过后，在 Windows 执行 `scripts/build.ps1 -ReleaseMedia`。该开关额外生成离线演示和发布页说明，演示视频与三份 ZIP 都列在校验清单里。版本号匹配的 `v*` 标签触发 GitHub Release，说明来自 `RELEASE_NOTES.md`。`scripts/release_notes.py` 将文档和配图链接固定到相应版本。
 
 ## 复现演示
 
@@ -149,12 +149,13 @@ python -m venv .venv
 ```powershell
 python -m pip install imageio-ffmpeg
 python scripts/stage_show.py --loop --video
+python scripts/press.py --loop
 python scripts/identity_preview.py
 python scripts/render_preview.py --output preview --video
 python scripts/render_preview.py --output preview --video --quota
 python scripts/render_readme.py
 ```
 
-`stage_show.py` 生成 2.1 的角度、表情图、首页动图和 `dist/Longlong-2.1.mp4`，视频为 44 秒无声 H.264。去掉两个开关可只检查静帧。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
+`stage_show.py` 生成 2.1 的角度、表情图、首页动图和 `dist/Longlong-2.1.mp4`，视频为 44 秒无声 H.264。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
 
 模型单独导出与 Cubism 交叉检查见[模型手册](LIVE2D.md)。命令 `python scripts/measure.py --seconds 8 --output build/measure.json` 用空快照驱动离屏窗口，测量绘制、内存、刷新次数。加 `--skin longlong` 测原画，`--scale 1.5` 可检查放大场景。读数含义和限制见[验证记录](../VALIDATION.md)。

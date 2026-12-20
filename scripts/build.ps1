@@ -1,4 +1,4 @@
-param([string]$Python = "python", [switch]$SkipInstall)
+param([string]$Python = "python", [switch]$SkipInstall, [switch]$ReleaseMedia)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $pythonPath = (Get-Command $Python -ErrorAction Stop).Source
@@ -18,6 +18,16 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Tests failed'}
     & $pythonPath -m PyInstaller --noconfirm --log-level WARN dragon-companion.spec
     if($LASTEXITCODE -ne 0){throw 'Build failed'}
+    if($ReleaseMedia) {
+        if(-not $SkipInstall) {
+            & $pythonPath -m pip install 'imageio-ffmpeg>=0.6,<1'
+            if($LASTEXITCODE -ne 0){throw 'Film encoder installation failed'}
+        }
+        & $pythonPath scripts/stage_show.py --film-only
+        if($LASTEXITCODE -ne 0){throw 'Offline demo render failed'}
+        & $pythonPath scripts/release_notes.py
+        if($LASTEXITCODE -ne 0){throw 'Invalid release links'}
+    }
     & $pythonPath scripts/package.py
     if($LASTEXITCODE -ne 0){throw 'Frozen check or archive failed'}
 } finally {
