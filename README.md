@@ -16,6 +16,10 @@
 
 任务交卷，她会给自己戴上小皇冠。你可以点气泡跳回会话，也可以先摸摸她的头。摸完，她会接着盯你选的项目。
 
+![桌宠与面板](ui-preview.png)
+
+**龙龙，住在桌角的白龙。负责盯进度，偶尔也盯着你的马卡龙。**
+
 ## 先陪她试飞 66 秒
 
 解压[整个 Windows 压缩包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip)，保留 `_internal` 文件夹。双击 **`Preview-Longlong.cmd`**，就能看一趟「棉花糖号」试飞。无需登录、安装 Python 或连接真实会话。
