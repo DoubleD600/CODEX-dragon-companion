@@ -38,6 +38,37 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Check AppKit folder icons on the disposable Intel VM
+        if: inputs.check_download && matrix.current == 'macos-26-intel' && runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          # actions/runner-images#14751. A stalled icon service blocks Qt on
+          # first keyboard focus. Verify AppKit separately before testing the app.
+          xcrun clang -x objective-c -framework AppKit -framework UniformTypeIdentifiers \
+            -o "$RUNNER_TEMP/folder-icon" - <<'OBJC'
+          #import <AppKit/AppKit.h>
+          #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+          int main(void) {
+              @autoreleasepool {
+                  NSImage *image = [NSWorkspace.sharedWorkspace iconForContentType:UTTypeFolder];
+                  return image.size.width > 0 ? 0 : 1;
+              }
+          }
+          OBJC
+          python - <<'PY'
+          import os, platform, subprocess
+          probe = [os.path.join(os.environ["RUNNER_TEMP"], "folder-icon")]
+          try:
+              subprocess.run(probe, check=True, timeout=10)
+          except subprocess.TimeoutExpired:
+              if platform.machine() != "x86_64" or not platform.mac_ver()[0].startswith("26."):
+                  raise
+              print("::notice::AppKit icon probe timed out. Using fallback icons in this hosted VM only.")
+              # Unload only in this disposable login session. No persistent setting.
+              service = f"gui/{os.getuid()}/com.apple.iconservices.iconservicesagent"
+              subprocess.run(["/bin/launchctl", "bootout", service], check=True, timeout=20)
+              subprocess.run(probe, check=True, timeout=10)
+          PY
       - name: Download and test the published disk image
         if: inputs.check_download
         run: python scripts/build_macos.py --check-download

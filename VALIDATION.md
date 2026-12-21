@@ -39,6 +39,12 @@
 
 Mac 应用未经 Apple Developer ID 签名或公证。测试未覆盖每个系统小版本、首次打开的系统提示和各种扬声器的听感。额度见底与恢复使用模拟数据验证。
 
+### 3.0.0 发布后复验
+
+- **公开附件**　从[正式发布页](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v3.0.0)重新下载全部 11 个文件，逐个比对 GitHub 提供的 SHA-256。三个桌面安装包的下载地址、大小与校验值都与 `update.json` 一致。
+- **Windows x64**　在空白临时目录用 2.2.0 的更新代码匿名检查正式版、下载并安装。替换后，清单内的 336 个文件与发布包逐一相符。另测取消、超时、截断、超长和同长度内容损坏，旧程序与测试偏好保持原样，临时安装目录已清理。
+- **macOS 26.7.3**　[Apple 芯片与 Intel 安装盘复验](https://github.com/DoubleD600/CODEX-dragon-companion/actions/runs/50896474714)均通过离屏绘制、日常与试飞启动、重复唤起、原生窗口输入和模拟回复。Intel 托管测试机出现了[系统图标服务超时](https://github.com/actions/runner-images/issues/14751)，[独立的 AppKit 程序也能复现](https://github.com/DoubleD600/CODEX-dragon-companion/actions/runs/50845175467)。该机使用系统备用图标完成测试，磁盘映像未改动。这个处理只在一次性的 GitHub 测试机上执行，用户无需改系统设置。
+
 ## 绘制与内存
 
 使用 Windows 离屏 Qt 窗口、空任务快照、本地台词、100% 缩放、设备像素比 1。普通场景采样约 6 秒，转身约 5 秒。各行是一次实测值，内存单位为 MiB。
