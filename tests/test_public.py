@@ -49,16 +49,8 @@ class PublicTests(unittest.TestCase):
         entries = (ROOT / manifest).read_text(encoding="ascii").splitlines()
         version = PACK["VERSION"]
         images = [f"DragonCompanion-v{version}-macOS-{arch}.dmg" for arch in ("arm64", "x86_64")]
-        import os
-        if os.environ.get("GITHUB_REF") == f"refs/heads/macos/v{version}" and os.environ.get("EXPECTED_MAC_ARCH"):
-            # The candidate builds both native images before their checksums exist.
-            # The release must refuse the previous version's manifest.
-            if [row.split()[1] for row in entries] != images:
-                with self.assertRaises(ValueError):
-                    NOTES["check_mac_manifest"]()
-        else:
-            self.assertEqual([row.split()[1] for row in entries], images)
-            NOTES["check_mac_manifest"]()
+        self.assertEqual([row.split()[1] for row in entries], images)
+        NOTES["check_mac_manifest"]()
         for row in entries:
             self.assertRegex(row, r"^[a-f0-9]{64}  DragonCompanion-")
         for page in ("README.md", "RELEASE_NOTES.md"):
