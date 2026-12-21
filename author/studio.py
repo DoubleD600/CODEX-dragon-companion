@@ -304,6 +304,18 @@ class Studio:
         for k,xx in (('L',602),('R',398)):
             if l.name in ('Arm'+k,'Socket'+k):
                 self.pins[l.name]=["Art"+l.name,int(((points-(xx,909))**2).sum(axis=1).argmin())]
+        # These are material points, not bounding boxes. A stationary curl or
+        # a train changing its physical side used to pass silhouette checks.
+        registration={
+            "Fringe":{"fringe":(491,638)},
+            "HairCape":{"partL":(456,875),"partR":(531,875),"rearL":(424,1028),"rearR":(565,1028)},
+            "Dress":{"collar":(499,850),"placket":(499,923)},
+            "WaistL":{"roseL":(574,989)},"WaistR":{"roseR":(419,989)},
+            "TrainL":{"trainL":(719,1243),"hipL":(592,999)},
+            "TrainR":{"trainR":(281,1243),"hipR":(409,999)},
+        }
+        for k,xy in registration.get(l.name,{}).items():
+            self.pins[k]=["Art"+l.name,int(((points-xy)**2).sum(axis=1).argmin())]
         x,y=points.T
         uv=np.stack(((x-l.left+l.u)/DIM,1.-(y-l.top+l.v)/DIM),axis=1)
         mesh=Mesh(norm(x,y),uv,idx)

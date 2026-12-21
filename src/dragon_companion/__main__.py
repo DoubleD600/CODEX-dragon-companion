@@ -13,9 +13,8 @@ from . import __version__
 
 
 def profile(preview=False):
-    # A new minor version may be tried alongside a running older companion.
-    version = __version__.rsplit(".", 1)[0]
-    return config_directory() / (("preview-" if preview else "") + version)
+    # The installed desktop keeps one profile across all stable upgrades.
+    return config_directory() / ("preview-stable" if preview else "stable")
 
 
 def preferences(directory, config=None, preview=False):
@@ -27,7 +26,13 @@ def preferences(directory, config=None, preview=False):
     if config:
         legacy = config.with_suffix(".pet.json")
         prefs = config.with_suffix("." + directory.name + ".pet.json")
-    if not prefs.exists() and legacy.is_file():
+    previous = (config.with_suffix(".2.1.pet.json") if config else
+                config_directory() / "2.1" / "companion.json")
+    if not prefs.exists() and previous.is_file():
+        old = read_prefs(previous)
+        if old:
+            save_prefs(prefs, old)
+    elif not prefs.exists() and legacy.is_file():
         old = read_prefs(legacy)
         # The 2.0 default should not hide a newly installed Live2D model.
         if old.get("skin") == "longlong":
@@ -40,6 +45,8 @@ def preferences(directory, config=None, preview=False):
 def main():
     parser = argparse.ArgumentParser(description="Dragon Companion desktop pet")
     parser.add_argument("--config", type=Path)
+    parser.add_argument("--apply-update", type=int, help=argparse.SUPPRESS)
+    parser.add_argument("--after-update", help=argparse.SUPPRESS)
     parser.add_argument("--preview", action="store_true",
                         help="Run a fictional 66-second offline story in an independent profile")
     parser.add_argument("--watch-codex", action="store_true")
@@ -51,6 +58,9 @@ def main():
     parser.add_argument("--install-shortcut", action="store_true")
     parser.add_argument("--remove-startup", action="store_true")
     args = parser.parse_args()
+    if args.apply_update is not None:
+        from .install import apply_update
+        return apply_update(args.apply_update, args.config)
     if args.self_test:
         # The Mac packaging job also exercises real Cocoa panels, using only
         # the fictional story. A regular self-test stays offscreen.
@@ -137,6 +147,11 @@ def main():
     window.show_pet()
     if args.preview:
         window.welcome()
+    else:
+        if args.after_update:
+            from .install import acknowledge
+            acknowledge(args.after_update)
+        window.updates.start(args.config)
     result = app.exec()
     from PySide6.QtCore import QThreadPool
     QThreadPool.globalInstance().waitForDone()

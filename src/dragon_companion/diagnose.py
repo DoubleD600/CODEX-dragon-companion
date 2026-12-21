@@ -104,7 +104,7 @@ def verify(report: Path) -> int:
             files = [v for v in ART.glob(pattern) if v not in (SHEET, DEPLETED)]
             result[suffix] = sum(not QImage(str(v)).isNull() for v in files)
         result["ok"] = bool(result["native"] and result["distinct_frames"] == len(frames)
-                            and result["meshes"] >= 68 and result["parameters"] >= 38
+                            and result["meshes"] >= 72 and result["parameters"] >= 38
                             and result["webp"] == 57 and result["legacy"] >= 32)
     except Exception as exc:
         result["error"] = type(exc).__name__

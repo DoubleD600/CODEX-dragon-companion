@@ -17,10 +17,9 @@ VERSION = runpy.run_path(str(SRC / "__init__.py"))["__version__"]
 DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
         "RELEASE_NOTES.md", "config.example.json", "VALIDATION.md",
         "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md", "docs/MACOS.md",
-        "docs/SHA256SUMS-macOS.txt",
         "docs/media/live2d.webp", "docs/media/angles.png", "docs/media/expressions.png",
         "docs/media/mission.png", "docs/media/quota.webp", "docs/media/nickname.png",
-        "docs/media/codex-pet.webp", "docs/media/chimes.wav",
+        "docs/media/codex-pet.webp", "docs/media/chimes.wav", "docs/media/parcel.png",
         "examples/demo.json", "examples/snapshot.json", "examples/snapshot.schema.json")
 CODE = ("launcher.py", "dragon-companion.spec", "Preview-Longlong.cmd", ".gitignore", ".gitattributes",
         "longlong-preview.png", "docs/media/longlong.webp", "docs/media/wipe.png", "docs/media/bowl.png",
@@ -141,6 +140,10 @@ def package():
         shutil.copy2(ROOT / src / "LICENSE", PET / "THIRD_PARTY_LICENSES" / (lib + "-LICENSE.txt"))
     for name in ("LICENSE.md", "CREDITS.md"):
         shutil.copy2(SRC / "assets/crosspet" / name, PET / "THIRD_PARTY_LICENSES" / ("CROSSPET-" + name))
+    index = PET / "installed-files.json"
+    names = {p.relative_to(PET).as_posix() for p in tree(PET)}
+    index.write_text(json.dumps({"product": "DragonCompanion", "version": VERSION,
+                                 "files": sorted(names | {index.name})}, indent=2) + "\n", encoding="utf-8")
     sums = [
         archive(DIST / f"DragonCompanion-v{VERSION}-windows-x64.zip", tree(PET), PET, PET.name),
         archive(DIST / f"dragon-companion-v{VERSION}-source.zip", source_files(), ROOT,

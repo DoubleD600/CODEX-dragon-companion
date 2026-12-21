@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dragon-companion"
-version = "2.1.2"
+version = "2.2.0"
 description = "A translucent desktop companion with pluggable local task providers"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "ASSETS.md", "third_party/*", "vendor/purism/LICENSE", "author/moc3/LICENSE"]
-dependencies = ["PySide6-Essentials==6.11.2", "psutil==7.2.2"]
+dependencies = ["PySide6-Essentials==6.11.2", "psutil==7.2.2", "certifi>=2025.1.31; sys_platform == 'darwin'"]
 
 [project.scripts]
 dragon-companion = "dragon_companion.__main__:main"

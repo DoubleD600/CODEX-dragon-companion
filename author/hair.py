@@ -116,14 +116,25 @@ def back_hair(s):
     def sweep(x,y,a,r,t):
         h=ramp(563,1100,y)
         b,d,k,_=view(a)
-        # Sweep a full length lock across the shoulder. The root stays in
-        # the crown, while the bottom edge rolls out behind the wing.
-        grow=ramp(87,137,b)
-        width=.19+.81*grow
-        offset=track(b,193,193,193,193,73,20,0)
-        u=490+(x-490)*width+d*offset+(r*22+t*33*h)*h
-        v=492+(y-492)*(.84+.16*grow)+h*(t*(x-490)*.032+r*4)
-        return u,v,ramp(94,104,b)
+        # Project the central pair along the curved back of the skull.
+        # The outside of the mantle occludes the far edge while the parting
+        # keeps travelling through both rear three-quarter views.
+        reveal=ramp(84,145,b)
+        lead=track(b,626,626,626,580,344,224,225)
+        rim=track(b,772,772,772,778,807,782,755)
+        depth=ramp(85,181,b)
+        q=d*(x-490)
+        # Preserve the local shape of the two curls around the seam.
+        bridge=(.44+.56*depth)*76
+        guide=np.array([-265,-76,0,76,265])
+        def line(offset):
+            return np.interp(q,guide,[lead,offset-bridge,offset,offset+bridge,rim])
+        f=line(490+198*abs(k))
+        lower=line(490+221*abs(k))
+        px=f+(lower-f)*h
+        u=490+d*(px-490)+(r*22+t*33*h)*h
+        v=492+(y-492)*(.91+.09*reveal)+h*(t*(x-490)*.032+r*4)
+        return u,v,ramp(83,104,b)
     s.part("HairCape","Hair",362,(219,456,525,705),cape,sweep,
            ("Turn","HairBack","HairTip"),s.head,step=32)
     curls(s)
@@ -144,10 +155,15 @@ STATIONS=[
 def bang_coords(x,y,a):
     low=chart(x,STATIONS[0],a,STATIONS)
     high=(x-490)*track(a,1,.89,.76,.56,.40,.39,.38)+track(a,490,463,425,388,327,299,273)
-    z=ramp(338,585,y)*ramp(159,85,a)
+    z=ramp(338,585,y)
     u=high*(1-z)+low*z
     left=np.interp(y,[302,350,385,424,475,557,629,712],[405,298,262,234,209,193,190,188])
-    u=left+np.maximum(u-left,.13*(u-left))
+    # The roots continue rotating even after the forehead goes into
+    # profile. Compress the tips against the receding facial contour.
+    side=ramp(80,135,a)
+    edge=left+9*ramp(90,111,a)
+    u-=side*(40-12*ramp(425,647,y))
+    u=edge+np.maximum(u-edge,(.12-.09*side)*(u-edge))
     h=ramp(0,90,a)
     v=y-h*ramp(399,674,y)*(10+15*ramp(510,351,x))
     return u,v
@@ -177,7 +193,7 @@ def fringe(s):
             opposite,_=bang_coords(982-x,y,0)
             u=982-u+(start+opposite-982)*ramp(44,0,b)
         z=ramp(406,677,y)
-        return u+11*t*z,v+t*2*z,ramp(127,108,b)
+        return u+11*t*z,v+t*2*z,ramp(118,101,b)
     s.part("Fringe","Hair",460,(190,292,528,414),bangs,drift,
            ("Turn","HairFront"),s.cheek,step=25,xs=STATIONS[0],ys=(440,510,590,645,678))
 
@@ -214,7 +230,7 @@ def sidelocks(s):
                 u=anchor*k+top*(1-k)+(x-689)*width
                 u+=ramp(629,756,y)*ramp(688,625,x)*ramp(32,90,b)*24
                 u-=ramp(736,891,y)*track(b,0,12,36,33,12,2,0)
-                u+=h*track(b,0,2,0,1,25,93,96)
+                u+=h*track(b,0,2,0,1,18,39,42)
                 v=y+47*ramp(94,138,b)*ramp(516,376,y)
                 alpha=ramp(150,134,b)
                 sway=1
@@ -234,8 +250,8 @@ def sidelocks(s):
 
 
 def lock_path(b):
-    return (track(b,689,630,515,425,268,229,228),
-            track(b,689,649,569,481,409,386,382))
+    return (track(b,689,630,515,425,284,190,148),
+            track(b,689,649,569,481,382,294,260))
 
 
 def curls(s):
@@ -284,8 +300,8 @@ def temple(s):
     def profile_flow(x,y,a,f):
         h=ramp(482,675,y)
         b,d,_,_=view(a)
-        dx=track(b,59,39,23,0,7,9,10)
-        return 490+d*(x+dx-490)+f*7*h,y+h*5*ramp(65,108,b),ramp(57,72,b)*ramp(125,108,b)
+        dx=track(b,59,39,23,0,-3,-16,-23)
+        return 490+d*(x+dx-490)+f*7*h,y+h*5*ramp(65,108,b),ramp(57,72,b)*ramp(112,96,b)
     s.part("FringeSide","Hair",483,(156,348,197,361),profile,profile_flow,
            ("Turn","HairFront"),s.cheek,step=21)
     def inner(p):
@@ -300,7 +316,7 @@ def temple(s):
         anchor,top=lock_path(b)
         k=ramp(415,653,y)
         h=ramp(612,873,y)
-        xx=x-425+anchor*k+(top-37)*(1-k)-h*23*ramp(51,86,b)+h*69*ramp(112,143,b)
+        xx=x-425+anchor*k+(top-37)*(1-k)-h*23*ramp(51,86,b)+h*32*ramp(112,143,b)
         return 490+d*(xx-490)+h*f*30,y+h*f*5,ramp(26,51,b)*ramp(151,131,b)
     side_detail(s,"HairTemple",485,(380,354,205,560),inner,curtain,s.cheek,24)
     def guard(p):
@@ -313,8 +329,8 @@ def temple(s):
         b,d,_,_=view(a)
         z=ramp(96,129,b)
         h=ramp(648,906,y)
-        dx=track(b,294,294,294,244,12,-2,7)
-        u=x+dx+29*ramp(589,734,y)*ramp(97,115,b)+75*ramp(112,139,b)
+        dx=track(b,294,294,294,244,31,-46,-77)
+        u=x+dx+29*ramp(589,734,y)*ramp(97,115,b)+35*ramp(112,139,b)
         return 490+d*(u-490)+h*f*20,y-h*(76+15*z),ramp(78,90,b)*ramp(166,142,b)
     side_detail(s,"HairVeil",480,(168,352,369,565),guard,veil,s.head,35)
 

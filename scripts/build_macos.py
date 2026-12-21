@@ -76,7 +76,7 @@ def smoke(exe, work, backend):
     result.check_returncode()
     if not all(data.get(k) for k in ("ok", "native", "rename", "suspend_resume", "offline_preview")):
         raise ValueError("Incomplete application checks")
-    if data["platform"] != backend or data["version"] != VERSION or data["distinct_frames"] < 30 or data["meshes"] < 68:
+    if data["platform"] != backend or data["version"] != VERSION or data["distinct_frames"] < 30 or data["meshes"] < 72:
         raise ValueError("Wrong platform, version or incomplete motion")
     for key, source in (("model", MODEL / "Longlong.moc3"), ("sheet", SRC / "assets/longlong/turnaround.png"),
                         ("depleted", SRC / "assets/longlong/depleted.png")):
@@ -110,7 +110,7 @@ def check_launch(exe, work, preview):
     env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home),
                CODEX_HOME=str(home / "empty-codex"), QT_QPA_PLATFORM="cocoa")
     env.pop("PYTHONPATH", None)
-    profile = ("preview-" if preview else "") + VERSION.rsplit(".", 1)[0]
+    profile = "preview-stable" if preview else "stable"
     lock = home / "Library/Application Support/DragonCompanion" / profile / "pet.lock"
     args = [exe, "--preview"] if preview else [exe]
     child = subprocess.Popen(args, env=env, cwd=work)
@@ -160,17 +160,21 @@ def verify_dmg(dmg, work):
 
 
 def check_download():
-    """Only run a public image after matching it to the repository's checksum."""
+    """Match the public disk image with both release checksum formats."""
     name = NAME + ".dmg"
-    sums = (ROOT / "docs/SHA256SUMS-macOS.txt").read_text(encoding="ascii")
-    expected, = [row.split()[0] for row in sums.splitlines() if row.endswith("  " + name)]
     base = f"https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v{VERSION}/"
     with TemporaryDirectory(prefix="longlong-download-") as tmp:
         work = Path(tmp)
-        for item in ("SHA256SUMS-macOS.txt", name):
+        for item in ("update.json", "SHA256SUMS-macOS.txt", name):
             run("/usr/bin/curl", "--fail", "--silent", "--show-error", "--location",
                 "--proto", "=https", "--retry", "3", base + item, "-o", work / item, timeout=300)
-        if (work / "SHA256SUMS-macOS.txt").read_text(encoding="ascii") != sums or digest(work / name) != expected:
+        sums = (work / "SHA256SUMS-macOS.txt").read_text(encoding="ascii")
+        expected, = [row.split()[0] for row in sums.splitlines() if row.endswith("  " + name)]
+        meta = json.loads((work / "update.json").read_text("utf-8"))
+        item = meta["platforms"]["macos-" + ARCH]
+        if (meta["version"] != VERSION or meta["channel"] != "stable" or item["url"] != base + name
+                or item["bytes"] != (work / name).stat().st_size
+                or item["sha256"] != expected or digest(work / name) != expected):
             raise ValueError("Downloaded artifact differs from the verified build")
         summary = verify_dmg(work / name, work)
         print("Verified public download", ARCH, summary["tested_on"], expected, flush=True)

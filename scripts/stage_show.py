@@ -218,7 +218,29 @@ def banner(rig,t):
     return im
 
 
+def parcel():
+    from dragon_companion.update_ui import gift
+    r=actor()
+    im=canvas(1120,385)
+    with painter(im) as p:
+        sky(p,1120,385,PALETTES[1])
+        twinkle(p,825,192,1.2,396,"#b56688")
+        txt(p,72,56,575,35,"SPECIAL DELIVERY    /    龙龙速递",16,"#944872",700,space=2)
+        txt(p,66,108,560,74,"「请签收。爪印也行。」",46,INK,750)
+        txt(p,74,210,544,42,"看到礼盒，点开看看这次寄来了什么。",24,INK,500)
+        txt(p,74,264,530,42,"你点头，她才会下载、校验、重新出发。",21,MUTED,500)
+        t=1.18
+        paint_pet(p,r,825,4,1.47,"gift",t,t,snap=True,speak=False)
+        p.translate(825+1.47*r.motion.q.sway,4+1.47*(181-r.motion.q.lift+1.4*sin(3.6*t)))
+        p.scale(1.47,1.47)
+        p.rotate(3*sin(2.6*t))
+        gift(p,t)
+    if not im.save(str(MEDIA/"parcel.png")):
+        raise RuntimeError("Update illustration export failed")
+
+
 def plates():
+    parcel()
     r=actor()
     angles=range(0,360,45)
     im=canvas(1600,992)
@@ -318,7 +340,7 @@ def main():
 def encode_film():
     soundtrack(BUILD/"cues.wav",DURATION,[(.24,"turn"),(5.7,"pat"),(8.65,"feed"),(11.72,"cloud"),
                (20.66,"oops"),(23.77,"reverse"),(29.24,"boop"),(34.18,"cloud"),(37.38,"done"),(40.64,"pat")])
-    encode(DIST/"Longlong-2.1.mp4",FPS,round(FPS*DURATION),FILM,film_frame,
+    encode(DIST/("Longlong-" + __version__.rsplit(".", 1)[0] + ".mp4"),FPS,round(FPS*DURATION),FILM,film_frame,
            ["-codec:v","libx264","-crf","16","-preset","medium","-pix_fmt","yuv420p","-movflags","+faststart"],BUILD/"cues.wav")
 
 

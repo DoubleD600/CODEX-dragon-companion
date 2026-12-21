@@ -119,6 +119,7 @@ def main_menu(w, tray=False):
         if w.preview:
             item(menu, "重播棉花糖号试飞", w.replay)
         else:
+            item(menu, "打开更新礼盒…" if w.updates.pending else "检查更新…", w.updates.open)
             item(menu, "打开 Codex", lambda: w.safe(w.desktop.focus))
             if sys.platform == "darwin":
                 item(menu, "另开离线试飞", lambda: w.safe(w.desktop.open_preview))

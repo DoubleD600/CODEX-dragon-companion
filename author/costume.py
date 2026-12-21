@@ -41,9 +41,12 @@ def skirt(s):
             k=46 if x<500 else -54
             layer_path(p,f"M{x} 1249 L{x+k} 1042 L{x+18} 1251Z","#c8bcdf")
     def hang(x,y,a,sl,sr):
-        k=sin(radians(a))
+        _,_,k,c=view(a)
         h=ramp(969,1291,y)
-        return (500+(x-500)*(1-.47*abs(k))-k*52+h*(sl*ramp(403,555,x)+sr*ramp(555,403,x))*24,y-h*29*abs(k))
+        # The lining is behind the waist, following the hem in depth.
+        phys=sl*ramp(-88,88,(x-500)*c)+sr*ramp(88,-88,(x-500)*c)
+        return (500+(x-500)*(1-.56*abs(k))+k*(-56+119*h)+h*phys*23,
+                y-h*34*abs(k)-h*19*ramp(.10,-1,c))
     s.part("Lining","Dress",158,(253,921,484,369),lining,hang,("Turn","SkirtL","SkirtR"),step=51)
     paths=[
        ("M399 962 L450 999 Q425 1040 442 1069 Q414 1078 396 1085 "
@@ -65,62 +68,46 @@ def skirt(s):
             else:
                 layer_path(p,"M341 1036 L390 978 L386 1003 Q365 1022 348 1056Z","#e9e2f9")
         def fall(x,y,a,v,i=i):
-            h=ramp(990,1273,y)
-            angle,d,k,c=view(a)
+            _,_,k,c=view(a)
             side=1 if i else -1
-            # The outer folds follow the hips. The far fold foreshortens
-            # while the near fold wraps around the visible side of the skirt.
-            near=d*side>0
-            waist=500+side*82*c-56*k
-            hem=500+side*82*c-(80 if near else 53)*k
-            width=1-(.05 if near else .77)*abs(k)
-            u=(x-(582 if i else 418))*width
-            tuck=ramp(90,149,angle)
-            xx=waist+(hem-waist)*h+u
-            xx+=(500+side*42+u*.45-xx)*tuck
-            xx+=h*(.44+.56*h)*v*39
-            yy=y+h*(v*8*side-2.5*abs(k)-117*tuck)
-            yy-=h*(0 if near else 115*abs(k))
-            return xx,yy,ramp(151,138,angle)
+            # Keep one mesh and one physical input on each hip. The train
+            # arcs behind its own shoulder instead of swapping at the back.
+            h=ramp(988,1268,y)
+            trail=ramp(1006,1280,y)
+            pivot=np.interp(y,(954,991,1056,1118,1180,1244,1290),
+                           (578,599,640,677,710,723,733) if i else (405,409,380,333,307,284,265))
+            spine=500+side*(91+114*trail)*c+k*(-56+124*trail)
+            spine+=(pivot-500-side*(91+114*trail))*ramp(.28,1,c)
+            # The far train passes behind the legs. At profile both folds
+            # project to the same place; their depth remains unambiguous.
+            near=k*side
+            width=1-.73*max(0,-near)**2-.08*abs(k)
+            width*=1+.10*ramp(0,-1,c)
+            u=spine+(x-pivot)*width+v*36*h*h
+            yy=y+h*(v*7*side-5*abs(k)-15*max(0,-c)-33*max(0,-near))
+            return u,yy,1.,237 if near>=-.025 else 174
         s.part("Train"+("L" if i else "R"),"Dress",237,
-               ((547 if i else 183),952,292,353),paint,fall,("Turn","SkirtL" if i else "SkirtR"),step=34)
-    # Back of the dress is visible between the moving ends of the hair.
+               ((547 if i else 183),952,292,353),paint,fall,("Turn","SkirtL" if i else "SkirtR"),
+               step=26,ys=(988,1044,1170,1268))
+    # A short rear panel under the hair is separate from both long trains.
     def bustle(p):
-        d=("M352 1068 L573 1062 Q626 1050 668 1104 L749 1176 Q754 1184 720 1206 "
-           "L747 1254 Q703 1283 645 1272 L635 1236 L618 1202 L608 1191 "
-           "Q582 1209 548 1199 L548 1179 L531 1182 L526 1191 Q490 1198 446 1177 "
-           "Q421 1186 396 1179 Q366 1194 338 1178 L339 1144Z")
-        layer_path(p,d,gradient(490,995,442,1208,"#d0c4ed","#eee6f8","#fffaff"),INK,3.4)
+        d=("M392 979 Q475 970 581 980 L633 1168 Q628 1192 583 1185 "
+           "Q573 1201 547 1194 L540 1178 L523 1182 Q513 1192 502 1192 "
+           "Q465 1192 447 1178 Q420 1192 378 1180 L347 1170Z")
+        layer_path(p,d,gradient(490,1000,442,1208,"#d0c4ed","#eee6f8","#fffaff"),INK,3.2)
         p.save()
         p.setClipPath(path(d))
-        s.paint(p,B,"M489 1140 L624 1112 L701 1082 L748 1179 L727 1229 L746 1260 "
-                   "Q701 1275 654 1276 L640 1237 L608 1194 Q543 1207 474 1162Z")
-        layer_path(p,"M384 1095 Q380 1154 366 1188 L375 1189 Q393 1152 384 1095Z","#ded4f0")
-        layer_path(p,"M429 1129 Q440 1156 446 1177 Q446 1155 429 1129Z","#ddd4f1")
+        s.paint(p,B,"M461 1119 L622 1114 L620 1180 Q539 1205 477 1187Z")
+        for cx,w in ((382,15),(431,22),(531,14),(598,23)):
+            layer_path(p,f"M{cx} 1089 Q{cx} 1145 {cx-w} 1192 L{cx-5} 1195Z","#e1d5f7")
         p.restore()
-        layer_path(p,"M338 1178 Q366 1194 396 1179 Q421 1186 446 1177 Q490 1198 526 1191 "
-                   "L531 1182 L548 1179 L548 1199",None,INK,3.1)
-    def back(x,y,a,v):
+    def back(x,y,a,sl,sr):
         b,d,k,c=view(a)
-        h=ramp(1023,1264,y)
-        unfold=ramp(103,151,b)
-        # Keep the rear pattern in its own handedness on both approaches.
-        center=500+15*k
-        xx=center+(x-500)*(.29+.71*unfold)+h*v*36
-        return xx,y+5*h*v-82*h*(1-unfold),ramp(100,113,b)
-    s.part('BackSkirt','Dress',231,(200,943,575,357),bustle,back,("Turn","SkirtR"),step=39)
-    def silk(p):
-        d=("M237 1056 L377 1057 L394 1139 L391 1189 L366 1199 L349 1223 L321 1269 "
-           "Q291 1277 267 1271 L267 1285 Q219 1283 182 1252 L201 1210 L179 1180Z")
-        layer_path(p,d,"#f8f4fc",INK,3.1)
-        s.paint(p,D,d)
-    def swish(x,y,a,v):
-        h=ramp(1066,1286,y)
-        b,d,k,c=view(a)
-        unfold=ramp(102,140,b)
-        xx=500+23*k+(x+42-500)*(.16+.84*unfold)
-        return xx+h*h*v*29,y-h*5*v-h*78*(1-unfold),ramp(100,113,b)
-    s.part('TrainRear','Dress',188,(154,1040,265,262),silk,swish,("Turn","SkirtL"),step=32)
+        h=ramp(998,1199,y)
+        u=500-56*k+(x-500)*(.43+.57*max(0,-c))+k*(66+18*h)
+        return u+h*(sl+sr)*7,y,ramp(73,97,b)
+    s.part('BackSkirt','Dress',231,(337,954,311,262),bustle,back,
+           ("Turn","SkirtL","SkirtR"),step=32)
 
 
 def boots(s):
@@ -202,38 +189,111 @@ def body(s):
         roll=ramp(95,119,view(a)[0])
         return 500-81*k+(x-500)*(1-.49*abs(k)),y+56*roll*ramp(902,800,y)
     s.part("Shoulders","Body",218,(344,772,313,203),upper,bone,step=29)
+    # Front motifs follow an elliptic section through the dress. Each row
+    # has its own radius and depth. Material beyond the visible tangent rolls
+    # out of view, so the placket and collar cannot stay facing the viewer.
+    def fabric(x,y,a):
+        _,d,k,c=view(a)
+        stops=(800,848,883,917,961,1007,1092,1186,1210)
+        radius=np.interp(y,stops,[49,65,76,91,101,118,153,178,182])
+        depth=np.interp(y,stops,[50,66,89,111,125,137,158,174,180])
+        tangent=np.hypot(radius*c,depth*k)
+        phase=np.arctan2(depth*abs(k),radius*c)
+        azimuth=np.arcsin(np.clip(d*(x-499)/radius,-.99995,.99995))
+        value=np.sin(np.clip(azimuth-phase,-pi*.5,pi*.5))
+        # Subpixel gutter for triangles on the tangent.
+        return 499-56*k+d*tangent*value+(x-499)*.012*abs(k)
+
+    def side_panel(p):
+        # Profile silhouette follows the side view on the supplied sheet.
+        d=("M398 827 Q417 818 464 842 L504 918 Q522 1032 563 1148 "
+           "Q484 1195 415 1177 Q381 1195 348 1182 Q320 1190 321 1179 "
+           "Q290 1176 297 1164 Q266 1160 269 1143 L311 987 "
+           "Q320 949 329 938 Q319 898 367 865Z")
+        layer_path(p,d,gradient(326,892,494,1152,"#d6c9ec","#fefbff","#f5effc","#cbc0ed"),INK,3.4)
+        p.save()
+        p.setClipPath(path(d))
+        s.paint(p,S,"M323 928 L345 876 L392 926 L412 939 L394 982 L353 962 L307 975Z")
+        layer_path(p,"M408 911 C362 1000 382 1091 408 1167 Q356 1072 408 911Z","#e5daf8")
+        layer_path(p,"M349 982 Q310 1076 289 1163 Q291 1107 349 982Z","#e7def9")
+        layer_path(p,"M321 952 L323 933 Q333 952 403 939 Q354 962 321 952Z","#e2d9f8")
+        p.restore()
+    def side_fit(x,y,a):
+        b,d,k,c=view(a)
+        frac=abs(k)
+        f=ramp(5,57,b)*ramp(157,95,b)
+        u=443+(x-443)*(.38+.62*f)+.10*(y-980)*(1-f)
+        # The near panel starts below the exposed shoulder and only fans
+        # out at the lower hem, inside the corresponding train.
+        shift=78*ramp(54,14,b)+77*min(0,c)
+        return 499-56*k+d*(u-443+shift),y+7*(1-frac),ramp(23,48,b)*ramp(151,126,b)
+    s.part('DressSide','Dress',233,(251,802,329,408),side_panel,side_fit,step=27)
+    def embroidery(x,y,a):
+        u,v,alpha=side_fit(x,y,a)
+        return u,v,alpha*ramp(71,89,view(a)[0])
+    s.part('SideRose','Dress',234,(310,1119,85,70),
+           (S,"M316 1137 Q343 1111 378 1138 L381 1179 Q344 1186 315 1175Z"),
+           embroidery,step=15)
+
+    def underlay(p):
+        d=("M436 875 L555 877 Q600 941 589 976 L630 1166 "
+           "Q557 1183 493 1174 Q413 1190 374 1167 L416 958Z")
+        layer_path(p,d,gradient(475,901,487,1190,"#cdc0ec","#fefbff","#ece6f8"),INK,3.)
+    def seam(x,y,a):
+        b,d,k,c=view(a)
+        return 500-56*k+(x-500)*(.73+.18*abs(c)),y,ramp(7,40,b)
+    s.part('DressLining','Dress',225,(360,857,282,339),underlay,seam,step=45)
+
     def bodice(p):
         d=("M461 818 L542 821 L547 835 L559 845 Q563 892 581 916 L589 958 "
            "L626 1028 L621 1108 L639 1167 Q607 1195 578 1180 Q546 1191 496 1162 "
            "L491 1151 L467 1144 L464 1123 L445 1115 L439 1055 L399 1017 L415 909 "
            "Q446 840 461 838Z")
         layer_path(p,d,gradient(546,853,462,1163,"#cec1f1","#fbf8ff","#fcf7ff","#f8f6fc"),INK,3)
-        s.paint(p,F,d)
+        # The painted sheet already contains a belt. Keep only the cloth
+        # under the jewellery, otherwise the pendants appear twice in a turn.
+        cloth=path(d).subtracted(path("M381 948 L456 946 Q492 966 520 949 L615 939 "
+            "L656 1119 L569 1132 L551 1081 L511 1080 L508 1032 L398 1015Z"))
+        s.paint(p,F,cloth)
+        p.save()
+        p.setClipPath(path(d))
+        layer_path(p,"M409 944 Q487 1019 598 932 Q507 1027 409 944Z","#eae1f9")
+        layer_path(p,"M435 1002 Q492 1097 547 1147 Q483 1094 435 1002Z","#e4d9f3")
+        p.restore()
     def wrap(x,y,a,v):
-        low=ramp(911,1166,y)
+        low=ramp(962,1166,y)
         b,d,k,_=view(a)
-        fold=ramp(92,137,b)
-        c=498+d*(track(b,498,450,397,365,362,422,461)-498)
-        w=track(b,1,.98,.94,.88,.71,.54,.54)*(1-.56*fold)
-        u=c+(x-498)*w-9*low*k+v*19*low-38*min(0,k)**2
-        u+=(500+39*k-u)*fold
-        return u,y+low*(v*4+4*abs(k)-99*fold),ramp(136,125,b)
-    s.part("Dress","Dress",251,(387,802,264,401),bodice,wrap,("Turn","SkirtL"),step=27)
-    def band(p):
-        d=("M391 989 Q396 954 423 955 Q458 966 448 993 L523 1017 L536 986 "
-           "Q551 938 596 962 Q620 989 610 1016 L628 1038 L626 1073 L594 1067 "
-           "L597 1125 L570 1124 L576 1045 L568 1074 L548 1074 L523 1072 L518 1056 "
-           "L518 1028 L443 1005 L430 1022 L405 1017 L374 1091 L345 1094 L358 1056Z")
-        s.paint(p,F,d)
-    def belt(x,y,a):
-        b,d,k,_=view(a)
-        fold=ramp(92,135,b)
-        c=497+d*(track(b,497,449,396,362,364,400,445)-497)
-        w=track(b,1,.90,.80,.62,.48,.38,.36)
-        u=c+(x-497)*w-24*min(0,k)**2
-        u+=(500+20*k-u)*fold
-        return u,y+5*abs(k)-40*fold,ramp(125,111,b)
-    s.part("FlowerBelt","Dress",263,(330,927,311,217),band,belt,step=25)
+        inside=ramp(42,75,b)*low
+        u=fabric(x,y,a)+v*14*low+d*7*inside
+        return u,y+low*(v*4+3*abs(k))-inside*25,ramp(83,61,b)
+    s.part("Dress","Dress",251,(387,802,264,401),bodice,wrap,("Turn","SkirtL"),step=18,
+           xs=(413,458,499,542,585),ys=(825,864,908,956,997,1100))
+    def cord(p):
+        layer_path(p,"M415 983 Q492 1024 572 1026",None,"#403354",7.4)
+        layer_path(p,"M415 983 Q492 1024 572 1026",None,"#efe7fc",3.6)
+    def drape(x,y,a):
+        b,d,k,c=view(a)
+        u=499-56*k+(x-499)*c-(83+38*ramp(81,0,abs(x-499)))*k
+        return u,y+abs(k)*5,ramp(106,84,b)
+    s.part("FlowerBelt","Dress",262,(396,963,212,82),cord,drape,step=18)
+    for sign in (-1,1):
+        def rose(p,sign=sign):
+            d=(("M391 989 Q396 954 423 955 Q458 966 448 993 L430 1022 L405 1017 "
+                "L374 1091 L345 1094 L358 1056Z") if sign<0 else
+               ("M524 1017 L536 986 Q551 938 596 962 Q620 989 610 1016 L628 1038 "
+                "L626 1073 L594 1067 L597 1125 L570 1124 L576 1045 L568 1074 "
+                "L548 1074 L523 1072 L518 1056 L518 1028Z"))
+            s.paint(p,F,d)
+        def rotate(x,y,a,sign=sign):
+            b,d,k,c=view(a)
+            cx=574 if sign>0 else 419
+            where=499-56*k+(cx-499)*c-83*k
+            depth=c*.74+sign*k*.68
+            u=where+(x-cx)*(.42+.58*ramp(-.16,.67,depth))
+            u+=k*ramp(998,1110,y)*14
+            return u,y+abs(k)*7+sign*k*4,ramp(-.24,.23,depth)
+        s.part("Waist"+("L" if sign>0 else "R"),"Dress",263,
+               ((510 if sign>0 else 331),931,138,208),rose,rotate,step=20)
 
 
 def arms(s):

@@ -1,2 +1,0 @@
-95e0025ed6ecdcada13ed714234c69101814d117be812da72ec3816a7c17728b  DragonCompanion-v2.1.2-macOS-arm64.dmg
-61c710e9c41cc8865c976631baccac68f4f2b4de24bc17fb01d0bb268b7c8c4f  DragonCompanion-v2.1.2-macOS-x86_64.dmg

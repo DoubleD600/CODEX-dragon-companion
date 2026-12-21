@@ -228,6 +228,48 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(m.sample("ArtFlower")[2],pin)
             self.assertEqual(m.sample("ArtRibbon")[2],pin)
 
+    def test_turn_material_tracks_and_hem_handedness(self):
+        m = LiveModel()
+        self.addCleanup(m.close)
+        names = "fringe partL partR rearL rearR collar placket hipL hipR trainL trainR".split()
+        def at(a, **params):
+            m.update(dict(params, ParamTurn=a))
+            return {n: m.sample(*m.pins[n])[0]*640 for n in names}
+        series = [at(a) for a in range(361)]
+        for first in (123, 216):
+            for name in ("partL", "partR", "rearL", "rearR"):
+                # Both sides of the parting travel around the crown. Sliding
+                # only the entire head would not pass the placket tests.
+                for a in range(first, first + 19):
+                    self.assertGreater(series[a][name]-series[a+1][name], .65, (a,name))
+        for direction in (1, -1):
+            for a in range(24, 108):
+                delta = series[direction*a]["fringe"]-series[direction*(a+1)]["fringe"]
+                self.assertGreater(delta*direction, .3, a)
+            for name in ("collar", "placket"):
+                self.assertGreater(-direction*series[direction*60][name], 94)
+            self.assertGreater(-direction*(series[direction*60]["placket"] -
+                                           series[direction*60]["collar"]), 23)
+        for heading, visible in ((90, "L"), (270, "R")):
+            m.update({"ParamTurn":heading})
+            self.assertGreater(m.sample("ArtDressSide")[2], .99)
+            self.assertLess(m.sample("ArtDress")[2], .01)
+            for side in "LR":
+                self.assertAlmostEqual(m.sample("ArtWaist"+side)[2], float(side==visible))
+        for key in ("hip", "train"):
+            deltas = [p[key+"L"] - p[key+"R"] for p in series]
+            crossings = [a for a in range(360) if (deltas[a]>0)!=(deltas[a+1]>0)]
+            self.assertEqual(len(crossings), 2)
+            for a, expected in zip(crossings, (90,270)):
+                self.assertLess(abs(a-expected), 7)
+            for n in (key+"L", key+"R"):
+                self.assertLess(max(abs(x[n]-y[n]) for x,y in zip(series,series[1:])), 7.)
+        for heading in (0,45,90,135,180,225,270,315):
+            for side, other in (("L","R"),("R","L")):
+                bent = at(heading, **{"ParamSkirt"+side:.85})
+                self.assertGreater(bent["train"+side]-series[heading]["train"+side], 19)
+                self.assertAlmostEqual(bent["train"+other], series[heading]["train"+other], places=3)
+
     def test_mouth_moves_with_profile_and_boot_does_not_trigger_head_pat(self):
         m=LiveModel()
         self.addCleanup(m.close)

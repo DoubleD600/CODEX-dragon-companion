@@ -11,9 +11,61 @@
     "ArtMouthProfile",
     66
   ],
+  "partL": [
+    "ArtHairCape",
+    206
+  ],
+  "partR": [
+    "ArtHairCape",
+    208
+  ],
+  "rearL": [
+    "ArtHairCape",
+    293
+  ],
+  "rearR": [
+    "ArtHairCape",
+    297
+  ],
+  "fringe": [
+    "ArtFringe",
+    408
+  ],
   "crown": [
     "ArtAhoge",
     121
+  ],
+  "trainR": [
+    "ArtTrainR",
+    103
+  ],
+  "hipR": [
+    "ArtTrainR",
+    18
+  ],
+  "trainL": [
+    "ArtTrainL",
+    100
+  ],
+  "hipL": [
+    "ArtTrainL",
+    15
+  ],
+  "collar": [
+    "ArtDress",
+    41
+  ],
+  "placket": [
+    "ArtDress",
+    109
+  ],
+  "roseR": [
+    "ArtWaistR",
+    13
+  ],
+  "roseL": [
+    "ArtWaistL",
+    16
   ],
   "SocketR": [
     "ArtSocketR",

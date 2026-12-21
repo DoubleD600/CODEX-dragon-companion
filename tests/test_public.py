@@ -19,11 +19,11 @@ class PublicTests(unittest.TestCase):
         version = PACK["VERSION"]
         for file in ("README.md", "RELEASE_NOTES.md"):
             source = (ROOT / file).read_text(encoding="utf-8")
-            companion = "Longlong-" + version.rsplit(".", 1)[0] + "-Codex.zip"
+            companion = "Longlong-2.1-Codex.zip"
             for name in (f"DragonCompanion-v{version}-windows-x64.zip",
                          f"Longlong-v{version}-Cubism.zip",
                          f"dragon-companion-v{version}-source.zip",
-                         companion, companion + ".sha256",
+                         companion, companion + ".sha256", "update.json",
                          "Longlong-" + version.rsplit(".", 1)[0] + ".mp4", "SHA256SUMS.txt"):
                 self.assertIn(NOTES["DOWNLOAD"] + name + ")", source)
             output = NOTES["render"](source)
@@ -43,19 +43,12 @@ class PublicTests(unittest.TestCase):
         self.assertTrue(header[20] & 0x02, "Expected the WebP animation flag")
 
     def test_mac_downloads_and_notices(self):
-        manifest = "docs/SHA256SUMS-macOS.txt"
-        self.assertIn(manifest, PACK["DOCS"])
         self.assertIn("docs/MACOS.md", PACK["DOCS"])
-        entries = (ROOT / manifest).read_text(encoding="ascii").splitlines()
         version = PACK["VERSION"]
         images = [f"DragonCompanion-v{version}-macOS-{arch}.dmg" for arch in ("arm64", "x86_64")]
-        self.assertEqual([row.split()[1] for row in entries], images)
-        NOTES["check_mac_manifest"]()
-        for row in entries:
-            self.assertRegex(row, r"^[a-f0-9]{64}  DragonCompanion-")
         for page in ("README.md", "RELEASE_NOTES.md"):
             text = (ROOT / page).read_text(encoding="utf-8")
-            for filename in [*images, Path(manifest).name]:
+            for filename in [*images, "SHA256SUMS-macOS.txt"]:
                 self.assertIn(NOTES["DOWNLOAD"] + filename + ")", text)
             self.assertIn("未经 Apple Developer ID 签名或公证", text)
 

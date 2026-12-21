@@ -25,7 +25,7 @@
 | `desktop_command` | `[]` | 自定义启动命令的参数数组。只使用自己信任的可执行文件 |
 | `task_url`、`new_chat_url` | `codex://threads/{id}`、`codex://threads/new` | 系统链接模板，任务 ID 会先 URL 编码。空字符串禁用对应跳转 |
 
-菜单偏好在配置之上生效。日常偏好为 `2.1/companion.json`，自定义配置 `X.json` 对应 `X.2.1.pet.json`。首次使用会从未分版本的旧文件迁移有效项，跳过旧默认外观。`--preview` 使用 `preview-2.1/companion.json`，不迁移、不读默认配置。日常和试飞各有一把实例锁，日常模式更换配置前先从托盘退出该实例。
+菜单偏好在配置之上生效。日常偏好为 `stable/companion.json`，自定义配置 `X.json` 对应 `X.stable.pet.json`。首次使用优先迁移 2.1 系列偏好，只有未分版本的旧偏好会跳过旧默认外观。`--preview` 使用 `preview-stable/companion.json`，不迁移、不读默认配置。日常和试飞各有一把实例锁，日常模式更换配置前先从托盘退出该实例。
 
 ## 命令行
 
@@ -160,6 +160,21 @@ python scripts/render_preview.py --output preview --video --quota
 python scripts/render_readme.py
 ```
 
-`stage_show.py` 生成 2.1 的角度、表情图、首页动图和 `dist/Longlong-2.1.mp4`，视频为 44 秒 H.264，配以程序合成的 AAC 短音。`docs/media/chimes.wav` 可单独试听九种提示音。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
+`stage_show.py` 生成当前版本的角度、表情图、首页动图和 `dist/Longlong-2.2.mp4`，视频为 44 秒 H.264，配以程序合成的 AAC 短音。`docs/media/chimes.wav` 可单独试听九种提示音。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
 
 模型单独导出与 Cubism 交叉检查见[模型手册](LIVE2D.md)。命令 `python scripts/measure.py --seconds 8 --output build/measure.json` 用空快照驱动离屏窗口，测量绘制、内存、刷新次数。加 `--skin longlong` 测原画，`--scale 1.5` 可检查放大场景。读数含义和限制见[验证记录](../VALIDATION.md)。
+
+## 自动更新
+
+日常窗口启动约 5.5 秒后检查，常驻时每隔 24 小时再查一次。试飞、自检、监视进程和重复启动不发请求。普通检查从 [最新正式版的 update.json](https://github.com/DoubleD600/CODEX-dragon-companion/releases/latest/download/update.json) 开始。客户端不读取 GitHub 凭据，所有网络操作都在工作线程运行。发现更高版本时，再用 [公开 Release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 核对发布状态、标签、文件与可用的摘要。仅在清单返回 404 时允许用带 SHA-256 的旧版 Release 元数据。请求失败时不会降低校验要求。
+
+| 字段 | 规则 |
+| --- | --- |
+| `schema`、`product`、`channel` | 当前为 1、DragonCompanion、stable |
+| `version`、`tag` | 三段非负整数按数字比较，标签等于 v 加版本号。忽略预发布、草稿、相同版本和降级 |
+| `changelog`、`release` | 纯文本更新要点、该版本发布页。提示框按纯文本显示 |
+| `platforms` | windows-x64、macos-arm64、macos-x86_64 各含 url、bytes、sha256。地址必须与官方仓库、版本和平台文件名完全匹配 |
+
+下载后先核对字节数和 SHA-256，再解压并核对安装清单，或只读挂载 DMG、检查应用标识、架构和本地签名。新程序通过离线自检后接手更新，原窗口保存个人设置并退出。Windows 仅替换已登记的程序文件。Mac 在原位置替换应用包。切换期间发生错误会尝试撤销本次替换，启动确认后删除工作目录，不保留旧版备份。校验基于同一 GitHub 仓库的发布信息，不能代替独立的开发者签名。
+
+发布脚本 `scripts/release_manifest.py` 汇总 Windows 压缩包和两个原生 Mac 构建报告，核对三套模型、启动结果和文件摘要，并验证固定的 Codex 伙伴包。正式标签必须与包版本一致，所有产物验证完毕才由发布任务上传。发布权限仅属于 GitHub Actions 发布任务。

@@ -141,6 +141,8 @@ def target(pose, side, t, age):
         return (-23, 183) if side<0 else (18+7*sin(t*4), 171+4*cos(t*3))
     if pose == "search" and side>0:
         return 60+6*sin(t*2.6), 158+3*cos(t*3)
+    if pose == "gift":
+        return side * 21, 187 + 1.4 * sin(t * 3.6)
     if pose == "tea":
         return 14*side, 180-7*max(0,sin(t*2))
     if pose == "snack":

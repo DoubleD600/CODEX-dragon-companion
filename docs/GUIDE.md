@@ -6,10 +6,10 @@
 
 **Mac 用户**请看[芯片选择、安装、首次打开和升级](MACOS.md)。Mac 版用顶部菜单栏的龙龙头像唤回角色，双指轻点可打开右键菜单。以下安装和快捷方式步骤适用于 Windows。
 
-1. 下载 [DragonCompanion-v2.1.2-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.2/DragonCompanion-v2.1.2-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
-2. 在旧版托盘菜单选 **退出桌宠**，试飞窗口也要退出。新版本放到新文件夹，避免混用两版 Qt 和动画库。2.1.2 直接使用 2.1.0 的偏好，昵称、位置、外观、书签和声音设置都会保留。2.0 的设置单独保存。旧目录可以留作回退。
+1. 下载 [DragonCompanion-v2.2.0-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.2.0/DragonCompanion-v2.2.0-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
+2. 在旧版托盘菜单选 **退出桌宠**，试飞窗口也要退出。由 2.1.x 首次升级时，请完整解压到新目录，保留 `_internal` 和 `installed-files.json`。打开后会沿用昵称、位置、外观、书签和声音偏好。
 3. 双击 `DragonCompanion.exe`。无历史位置时通常出现在桌面右下角，重新打开会唤回已运行的窗口。右键 **大小和偏好 → 回到屏幕右下角** 可重置位置。
-4. 旧快捷方式仍指向原路径。在新目录的 PowerShell 运行所需的安装命令即可更新快捷方式。开机启动监视器在下次登录时用新路径启动。手动打开桌宠不依赖监视器。
+4. 手动换目录后，旧快捷方式仍指向原路径。在新目录的 PowerShell 运行所需的安装命令即可更新快捷方式。开机启动监视器在下次登录时用新路径启动。手动打开桌宠不依赖监视器。
 
 ```powershell
 .\DragonCompanion.exe --install-shortcut
@@ -18,7 +18,11 @@
 
 开机启动会在当前账户的启动文件夹创建快捷方式。监视器约每 2.5 秒检查一次可见的 ChatGPT 或 Codex 窗口，检测到从无到有才会拉起桌宠。主动退出桌宠后不会立即重开。用 `.\DragonCompanion.exe --remove-startup` 移除下次登录的启动项。已在运行的监视器可在注销时结束。
 
-如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v2.1.2-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.2/SHA256SUMS.txt) 比较。
+**今后升级**　点身边的礼盒或右键「检查更新…」。确认版本、说明和下载大小，点击「下载并更新」。可在下载途中取消。检查和下载期间可继续使用桌宠。安装时会退出并重新打开，原位置的快捷方式仍然有效。提示同目录还有其他龙龙时，请先关闭试飞或其他实例。
+
+**更新失败或想回退**　确认网络、磁盘空间和安装目录写入权限，再点「重试」。更新只替换清单中的程序文件，清理旧组件，不留旧版备份。如需回退，请从 [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases) 选择同平台安装包，退出桌宠后重新安装。较早版本可能使用独立的偏好目录。
+
+如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v2.2.0-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.2.0/SHA256SUMS.txt) 比较。
 
 ## 给她改名
 
@@ -87,7 +91,7 @@ Windows 和 Mac 都可以右键打开 **大小和偏好**。两个开关分别�
 
 **推荐**　双击便携版里的 `Preview-Longlong.cmd`，等价于 `.\DragonCompanion.exe --preview`。她会在屏幕下方出现。试飞在 0、12、23、33 秒进入读资料、写程序、跑测试、交卷。44 秒时模拟额度用完，66 秒时恢复，此后停在已完成状态。右键 **重播棉花糖号试飞** 可以再来一次。更新时机取决于采样间隔。演示不读取默认配置、真实会话或真实额度，不向客户端跳转。不要在录屏时把真实窗口放到画面里。
 
-**固定快照**　想停在测试阶段，可以使用随包的 JSON 示例。先退出正在运行的 2.1 日常模式，再在解压目录执行下列命令。
+**固定快照**　想停在测试阶段，可以使用随包的 JSON 示例。先退出正在运行的日常模式，再在解压目录执行下列命令。
 
 ```powershell
 .\DragonCompanion.exe --config .\examples\demo.json
@@ -101,12 +105,12 @@ Windows 根目录为 `%LOCALAPPDATA%\DragonCompanion`，`config.json` 是日常�
 
 | 用途 | 保存位置 |
 | --- | --- |
-| 日常偏好 | `2.1\companion.json` |
-| 试飞偏好 | `preview-2.1\companion.json` |
-| 自定义配置 | 例如 `--config .\examples\demo.json` 的偏好放在旁边的 `demo.2.1.pet.json` |
+| 日常偏好 | `stable\companion.json` |
+| 试飞偏好 | `preview-stable\companion.json` |
+| 自定义配置 | 例如 `--config .\examples\demo.json` 的偏好放在旁边的 `demo.stable.pet.json` |
 | 锁、警告与错误日志 | 对应模式子目录中的锁文件与 `app.log` |
 
-2.1 日常模式首次发现旧版偏好时会复制有效项。旧默认外观 `longlong` 将让位于新配置，仍可从菜单选回原画。旧文件保持不变。试飞不导入旧偏好。
+首次打开先迁移 2.1 系列的有效偏好，包括手动选择的原画。更早的未分版本偏好会跳过当年的默认外观。以后正式版共用 `stable`。试飞不导入日常偏好。
 
 - 默认提供器只读本机索引和日志。解析器处理会话标题、项目标识、事件与工具参数，不用外部服务生成台词。
 - 截图和直播前留意面板、主动问进度的气泡和跟进菜单。诊断快照会包含真实标题、ID 与项目标识，日志可能带本机路径。不要在公开 Issue 附上原始快照、日志、书签或数据库。

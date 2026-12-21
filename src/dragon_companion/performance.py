@@ -163,7 +163,7 @@ class Performer:
         if pose in ("pat","wing","wake","tea","flick","stretch","full","cloud"):
             smile=.74+.12*sin(3*t)
         sparkle=0.
-        if pose in ("proud","snack","wake","wing"):
+        if pose in ("proud","snack","wake","wing","gift"):
             sparkle=(.86+.14*sin(10*t))*smooth(age/.21)*(1-smooth((age-1.4)/.36))
         mouth=expression["voice"]
         if pose in ("snack","full"):
@@ -194,7 +194,7 @@ class Performer:
             left_arm=right_arm=-.16
         fold_l=fold_r=0
         if pose in ("read","write","compact","test","run","multi","draw","swamped","sleep",
-                    "pat","pet","hug","forgive","full","yawn","tea","snack","bowl","share"):
+                    "pat","pet","hug","forgive","full","yawn","tea","snack","bowl","share","gift"):
             left_arm,fold_l=reach(pose,1,t,age)
             right_arm,fold_r=reach(pose,-1,t,age)
         left_arm=self.spring("arm_l",left_arm*visibility,21,.75,dt)

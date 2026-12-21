@@ -125,6 +125,8 @@ class PetWindow(QWidget):
         self.pointer = QPointF(-1000, -1000)
         self.box = None
         self.layout_key = None
+        from .update_ui import UpdateController
+        self.updates = UpdateController(self)
         self.menu = menus.main_menu(self)
         self.focus_menu = menus.base_menu(self)
         self.tray_menu = menus.main_menu(self, True)
@@ -235,6 +237,8 @@ class PetWindow(QWidget):
         self.update()
 
     def quit_app(self):
+        if not self.updates.allow_exit():
+            return
         self.quitting = True
         self.timer.stop()
         self.refresh_timer.stop()
@@ -457,6 +461,8 @@ class PetWindow(QWidget):
                 self.open_panel(True)
             else:
                 self.act(action)
+        elif cmd == "update":
+            self.updates.open()
         elif cmd == "menu":
             self.menu.popup(QCursor.pos())
         elif cmd == "panel":
@@ -557,7 +563,7 @@ class PetWindow(QWidget):
         self.ensure_geometry()
         # A sleeping or parked pet peeks back out when the cursor approaches.
         edge = self.box.edge
-        parked = (self.dock and edge and not self.mind.quota.empty and not self.reduced and not inside and not self.hovered
+        parked = (self.dock and edge and not self.updates.pending and not self.mind.quota.empty and not self.reduced and not inside and not self.hovered
                   and not self.mind.busy and not self.speaking() and now - self.mind.last_touch > 10)
         if parked:
             near_edge = self.box.stage.adjusted(-18, -15, 18, 15).contains(self.pointer)
@@ -616,6 +622,8 @@ class PetWindow(QWidget):
                        kind=a.kind if now < a.until else "")
         p.restore()
         panel = Panel(self, p, now, self.pointer)
+        if self.updates.pending:
+            self.updates.paint(panel, p, now, pose)
         if self.speaking():
             panel.bubble(self.box.bubble, self.box.above)
         if self.hovered or self.expanded:

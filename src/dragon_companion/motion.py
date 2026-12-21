@@ -123,6 +123,11 @@ def goal(pose, t, age, gaze, pressed=0, swing=0, reduced=False):
         q.tail = 11 * sin(t * 6)
         q.wing = 7 * sin(t * 6)
         q.lift += 3.1 * cos(5 * age)
+    elif pose == "gift":
+        q.gaze_y = .68 * max(0, 1 - age * .7)
+        q.head = 4 * sin(t * 2)
+        q.lift += 4 * jump
+        q.tail, q.wing = 9 * sin(t*4), 6 * sin(t*5)
     elif pose in ("snack", "share", "full", "tea"):
         q.gaze_y = .95
         q.head = 6 if pose != "share" else -8

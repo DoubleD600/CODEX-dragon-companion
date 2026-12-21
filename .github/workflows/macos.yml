@@ -1,9 +1,8 @@
 name: macOS desktop
 on:
+  workflow_call:
   push:
-    branches: [main, 'macos/**']
-    tags: ['v*']
-  pull_request:
+    branches: ['macos/**']
   workflow_dispatch:
     inputs:
       check_download:

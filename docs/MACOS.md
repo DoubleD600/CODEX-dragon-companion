@@ -1,4 +1,4 @@
-# 龙龙 2.1.2 · macOS 桌宠
+# 龙龙 2.2.0 · macOS 桌宠
 
 龙龙住在菜单栏下面。忙起来会抱着小电脑，测试通过要给自己戴皇冠。至于额度见底的时候……先给她找个碗。
 
@@ -32,9 +32,9 @@
 
 日常模式从本机 Codex 数据目录读取会话索引和最近事件，默认目录为 `~/.codex`。找不到兼容的本地记录时，跟进和额度信息可能不可用。仅使用网页版时，桌宠不会从网页抓取聊天。分享录屏前，先收起日常模式，只展示离线试飞窗口。
 
-在访达按 Command + Shift + G，输入 `~/Library/Application Support/DragonCompanion/`。日常偏好在 `2.1/companion.json`，离线试飞在 `preview-2.1/companion.json`。若 Codex 数据目录不在默认位置，可在 DragonCompanion 目录的 `config.json` 中设置 `data_root`，也可使用从终端传入的 `CODEX_HOME`。请保留已配置的其他字段。
+在访达按 Command + Shift + G，输入 `~/Library/Application Support/DragonCompanion/`。日常偏好在 `stable/companion.json`，离线试飞在 `preview-stable/companion.json`。若 Codex 数据目录不在默认位置，可在 DragonCompanion 目录的 `config.json` 中设置 `data_root`，也可使用从终端传入的 `CODEX_HOME`。请保留已配置的其他字段。
 
-2.1.2 与 2.1.0 共用昵称、位置、外观和声音等偏好。升级前退出日常和试飞两个窗口，备份旧应用和偏好，再替换“应用程序”里的龙龙。移除应用时偏好会保留，可稍后恢复。无需改动 Codex 的数据目录。
+首次升级先退出旧桌宠和试飞，替换“应用程序”中的龙龙。2.1 系列的名字、位置、外观和声音会自动迁移。以后点礼盒或菜单栏的「检查更新…」，确认后下载本机对应的正式版。请从可写的应用目录运行，直接在 DMG 中打开无法自动更新。更新成功后清理旧程序，不保留备份。需要回退时从 [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases) 下载对应芯片的 DMG。移除应用时个人偏好仍保留。
 
 ## 从源码构建
 
