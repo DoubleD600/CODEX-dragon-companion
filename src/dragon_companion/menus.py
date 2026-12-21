@@ -73,7 +73,13 @@ def main_menu(w, tray=False):
             item(fun, "拿碗接住", lambda: w.act("bowl"))
             item(fun, "问问几点重置", lambda: w.act("quota"))
             fun.addSeparator()
-        for code, label in (("turn", "转个身"), ("praise", "夸夸龙龙"), ("feed", "投喂抹茶马卡龙"), ("hug", "抱一下"), ("tea", "一起喝茶"),
+        if w.rig.live:
+            item(fun, "向左转一圈", lambda: w.act("turn"))
+            item(fun, "向右转一圈", lambda: w.act("reverse"))
+            item(fun, "背过去一下", lambda: w.act("back"))
+        else:
+            item(fun, "转个身", lambda: w.act("turn"))
+        for code, label in (("praise", "夸夸龙龙"), ("feed", "投喂抹茶马卡龙"), ("hug", "抱一下"), ("tea", "一起喝茶"),
                             ("cloud", "戳戳小泡"), ("again", "说说悄悄话")):
             item(fun, label.replace("龙龙",name), lambda code=code: w.act(code))
         item(fun, "叫醒她" if m.manual_nap or m.asleep else "抱着星星睡一会儿",

@@ -94,8 +94,12 @@ def main():
         motions[name]={k[5:]:[min(v),max(v),v[-1]] for k,v in track.items() if max(v)-min(v)>.01}
         print(name,motions[name],flush=True)
         assert motions[name]
-        if name in ("Turn","Quota"):
-            assert max(track["ParamTurn"])>179.8 and track["ParamTurn"][-1]<.5
+        if name in ("Turn","Quota","Reverse"):
+            heading=np.unwrap(track["ParamTurn"],period=360.)
+            direction=-1 if name=="Reverse" else 1
+            assert (max(track["ParamTurn"])>359.7 and min(track["ParamTurn"])<.3)
+            assert direction*(heading[-1]-heading[0])>359
+            assert np.max(np.abs(np.diff(heading)))<7
         if name=="Quota":
             assert max(track["ParamDepleted"])>.98
     m.StopAllMotions()

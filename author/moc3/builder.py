@@ -71,6 +71,7 @@ class ArtMeshSpec:
     # deform(cell) -> (N,2) absolute model-space positions. None => rest pose.
     bound_params: list[int] = field(default_factory=list)
     deform: object = None          # callable(cell_indices) -> np.ndarray | None
+    first_keys: tuple = ()         # optional sparse values on the first axis
 
 
 @dataclass
@@ -127,15 +128,22 @@ class RigBuilder:
         n_meshes = len(self.meshes)
 
         # ---- parameters, key tables, keys ----
-        # One key table per parameter, in parameter order, so table i belongs
-        # to parameter i. Bindings reference tables, not parameters.
-        keys: list[float] = []
-        kt_off: list[int] = []
-        kt_len: list[int] = []
-        for p in self.params:
-            kt_off.append(len(keys))
-            kt_len.append(p.n_keys)
-            keys.extend(p.keys)
+        # A deformer can bind a subset of a parameter's authored keys.
+        # Keep the tables of one parameter contiguous in the compiled MOC.
+        keys, kt_off, kt_len = [], [], []
+        base, tables, counts = [], {}, []
+        for i, p in enumerate(self.params):
+            base.append(len(kt_off))
+            variants = {tuple(p.keys): None}
+            for spec in self.meshes:
+                if spec.first_keys and spec.bound_params[0] == i:
+                    variants[spec.first_keys] = None
+            counts.append(len(variants))
+            for values in variants:
+                tables[i, values] = len(kt_off)
+                kt_off.append(len(keys))
+                kt_len.append(len(values))
+                keys.extend(values)
 
         S["param_src.id"] = [p.pid for p in self.params]
         S["param_src.maximum_value"] = [p.maximum for p in self.params]
@@ -143,8 +151,8 @@ class RigBuilder:
         S["param_src.default_value"] = [p.default for p in self.params]
         S["param_src.repeat"] = [0] * n_params
         S["param_src.decimal_places"] = [2] * n_params
-        S["param_src.key_table_off"] = list(range(n_params))
-        S["param_src.key_table_len"] = [1] * n_params
+        S["param_src.key_table_off"] = base
+        S["param_src.key_table_len"] = counts
         S["key_table_src.keys_off"] = kt_off
         S["key_table_src.keys_len"] = kt_len
         S["keys_src.key"] = keys
@@ -165,7 +173,7 @@ class RigBuilder:
             binding_of[key] = len(b_off)
             b_off.append(len(binding_kti))
             b_len.append(len(key))
-            binding_kti.extend(key)          # table index == param index
+            binding_kti.extend(key)
             return binding_of[key]
 
         # ---- art meshes + keyforms ----
@@ -190,7 +198,7 @@ class RigBuilder:
             S.setdefault(name, []).append(value)
         wkeys = 0
         for wi, (name, part, parent, params, rows, cols, coords) in enumerate(self.warps):
-            b = binding_for(params)
+            b = binding_for([base[i] for i in params])
             for key, val in dict(id=name,binding_idx=b,visible=1,enable=1,
                     parent_part_idx=part,parent_deformer_idx=parent,type=0,local_idx=wi).items():
                 push('deformer_src.'+key, val)
@@ -209,6 +217,7 @@ class RigBuilder:
                     kf_pos.append(0.)
                 wkeys += 1
 
+        positions = {}
         for spec in self.meshes:
             mesh = spec.mesh
             n_v = mesh.vertex_count
@@ -220,10 +229,13 @@ class RigBuilder:
             am_idx_len.append(len(mesh.indices))
             am_vcount.append(n_v)
 
-            b = binding_for(spec.bound_params)
+            refs = [base[i] for i in spec.bound_params]
+            if spec.first_keys:
+                refs[0] = tables[spec.bound_params[0], spec.first_keys]
+            b = binding_for(refs)
             am_binding.append(b)
 
-            grid = [self.params[pi].n_keys for pi in spec.bound_params]
+            grid = [kt_len[index] for index in refs]
             n_cells = 1
             for g in grid:
                 n_cells *= g
@@ -247,7 +259,6 @@ class RigBuilder:
                 cells = [()]
             # Expressions often differ only by opacity. Reuse the immutable
             # coordinates of a keyform instead of expanding the same buffer.
-            positions = {}
             for cell in cells:
                 pos = None
                 if spec.deform is not None:
@@ -348,7 +359,7 @@ class RigBuilder:
         m.set_count("keyform_pos", len(kf_pos))
         m.set_count("key_table_idx", len(binding_kti))
         m.set_count("bindings", len(b_off))
-        m.set_count("key_tables", n_params)
+        m.set_count("key_tables", len(kt_len))
         m.set_count("keys", len(keys))
         m.set_count("uvs", len(uvs))
         m.set_count("idx", len(idx))

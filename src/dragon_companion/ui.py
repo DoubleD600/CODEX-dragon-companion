@@ -112,7 +112,7 @@ class PetWindow(QWidget):
                 self.provider.set_focus(self.mind.scope, self.mind.key)
         self.rig = Rig(skin=prefs.get("skin", settings.skin))
         self.scrub = None
-        self.return_at = 0
+        self.return_at = self.spin_start = 0
         self.rig.friend = prefs.get("friend", False)
         self.rig.costume = prefs.get("costume", "")
         self.peek_until = 0
@@ -429,6 +429,10 @@ class PetWindow(QWidget):
         self.stop_showcase()
         if not self.isVisible():
             self.show_pet()
+        self.rig.manual = None
+        if self.rig.live and cmd in ("turn","reverse","back"):
+            # Replaying a gesture restarts the choreography, never the joints.
+            self.rig.motion.pose = ""
         self.mind.touch(cmd, self.clock())
         if self.sound:
             self.audio.effect(cmd)
@@ -501,7 +505,16 @@ class PetWindow(QWidget):
             return
         now = self.clock()
         if self.scrub is None and self.rig.manual is not None and now>=self.return_at:
-            self.rig.manual = None
+            # Let a fast drag catch up, counting completed turns on screen
+            # instead of cursor distance. Don't displace a pending work alert.
+            shown = self.rig.performer.turn
+            if (abs(self.rig.manual-self.spin_start)<145 or abs(shown-self.rig.manual)<4
+                    or now-self.return_at>2.1 or self.reduced):
+                self.rig.manual = None
+                distance = abs(shown-self.spin_start)
+                if (distance>=357 and self.mind.action.until<=now and
+                        not self.mind.focus_until and not self.mind.manual_nap):
+                    self.act("spinout" if distance>=717 else "lap")
         delta = clamp(now - self.prev_tick, 0, .16)
         self.prev_tick = now
         point = self.mapFromGlobal(QCursor.pos())
@@ -648,14 +661,18 @@ class PetWindow(QWidget):
         self.stop_showcase()
         if self.rig.live and event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
             self.scrub = (event.globalPosition().x(),self.rig.performer.turn)
-            self.rig.manual = self.scrub[1]
-            self.mind.dismiss(self.clock())
+            self.spin_start = self.rig.manual = self.scrub[1]
+            if self.mind.action.priority != 2:
+                self.mind.dismiss(self.clock())
             self.hovered = self.expanded = False
             self.update()
             return
         self.rig.manual = None
         self.press_point = self.last_move = event.globalPosition()
         self.last_drag_at = self.pressed_at = self.clock()
+        if (self.rig.live and zone=="head" and 128<self.rig.performer.turn%360<232
+                and self.clock()>=self.mind.mad and not self.mind.asleep):
+            zone = "rear_pat"
         self.press_zone = zone
         self.drag_anchor = QPoint(self.anchor)
         self.flips.clear()
@@ -669,7 +686,7 @@ class PetWindow(QWidget):
         if self.scrub is not None:
             start, angle = self.scrub
             dx=(pos.x()-start)/self.scale
-            self.rig.manual = clamp(angle + (abs(dx) if angle<2 else -dx)*1.05,0.,180.)
+            self.rig.manual = angle - dx*1.15
             self.update()
         elif self.resize_origin:
             origin, scale = self.resize_origin

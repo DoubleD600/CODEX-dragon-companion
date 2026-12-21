@@ -89,8 +89,10 @@ class LiveModel:
         if y < 400:
             return self.pin("crown")
         if side == 1:
-            blend=max(0.,min(1.,(self.values.get("ParamTurn",0)-62)/16))
-            return self.pin("right")*(1-blend)+self.pin("side")*blend
+            angle=self.values.get("ParamTurn",0)%360
+            blend=max(0.,min(1.,(min(angle,360-angle)-62)/11))
+            near=self.pin("right" if angle<=180 else "left")
+            return near*(1-blend)+self.pin("side")*blend
         return self.pin("left" if x<460 else "right")
 
     def __del__(self):
@@ -99,7 +101,9 @@ class LiveModel:
     def update(self, values):
         self.values = dict(values)
         self.last_painted = None
-        data = self.numbers(*(values.get(k, self.defaults.get(k, 0)) for k in self.parameters))
+        if not 0 <= self.values.get("ParamTurn",0) <= 360:
+            self.values["ParamTurn"] %= 360
+        data = self.numbers(*(self.values.get(k, self.defaults.get(k, 0)) for k in self.parameters))
         if not self.dll.ll_eval(self.instance, data, len(data)):
             raise RuntimeError("Live2D parameter update failed")
 
@@ -131,7 +135,7 @@ class LiveModel:
         if not self.dll.ll_render(self.instance, self.pixels, len(self.images), self.dim,
                                   buf(self.frame), self.regions, width, height):
             raise RuntimeError("Live2D frame failed")
-        self.last_painted = self.values
+        self.last_painted = values.copy()
         return self.frame
 
     def hit(self, u, v):

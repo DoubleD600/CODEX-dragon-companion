@@ -127,6 +127,8 @@ audio.effect("pat")
 audio.stop(wait=True)
 ```
 
+内置音效根据事件名在本机合成，使用 22,050 Hz 单声道 16 位 PCM。摸头、投喂、轻戳、云朵、转圈、反转、完成、休息、出错用九个短乐句。只缓存这些乐句，播放互斥。替换音效时可按 `turn`、`reverse`、`lap`、`spinout`、`rear_pat` 区分新事件。
+
 语音参数接收**工厂**，提示音参数接收**实例**。`announce` 只放行 `Mind.play` 从内置台词库选出的 `speakable` 节拍。传入 `text=` 的报告或其他动态文字会中止朗读，不交给引擎。Windows 通过本机 SAPI 读纯文本，单个声音实例优先选择普通话。Mac 通过标准输入把台词交给 `/usr/bin/say`，提示音由 `/usr/bin/afplay` 播放临时生成的短音。两者都不修改系统首选项。新台词覆盖等待中的旧台词。隐藏、专注和关闭朗读时停止，读完释放。引擎异常通过 `failed` 回调通知界面，回调来自工作线程，需用信号切回主线程。
 
 ## 构建和测试
@@ -158,6 +160,6 @@ python scripts/render_preview.py --output preview --video --quota
 python scripts/render_readme.py
 ```
 
-`stage_show.py` 生成 2.1 的角度、表情图、首页动图和 `dist/Longlong-2.1.mp4`，视频为 44 秒无声 H.264。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
+`stage_show.py` 生成 2.1 的角度、表情图、首页动图和 `dist/Longlong-2.1.mp4`，视频为 44 秒 H.264，配以程序合成的 AAC 短音。`docs/media/chimes.wav` 可单独试听九种提示音。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
 
 模型单独导出与 Cubism 交叉检查见[模型手册](LIVE2D.md)。命令 `python scripts/measure.py --seconds 8 --output build/measure.json` 用空快照驱动离屏窗口，测量绘制、内存、刷新次数。加 `--skin longlong` 测原画，`--scale 1.5` 可检查放大场景。读数含义和限制见[验证记录](../VALIDATION.md)。

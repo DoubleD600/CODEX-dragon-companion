@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dragon-companion"
-version = "2.1.0"
+version = "2.1.1"
 description = "A translucent desktop companion with pluggable local task providers"
 readme = "README.md"
 requires-python = ">=3.10"

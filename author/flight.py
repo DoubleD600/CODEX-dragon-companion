@@ -15,24 +15,33 @@ def flight(s):
         layer_path(p,"M526 945 Q574 918 580 865 Q587 937 582 978 Q573 943 526 945Z","#b8a7df")
     for near in (True,False):
         def flap(x,y,a,f,n=near):
-            h=ramp(495,779,x)
-            if n:
-                px=track(a,736,722,678,579,353,295,270)
-                span=track(a,.94,1.05,1.03,1.03,-.76,-.95,-.89)
-                py=track(a,832,833,828,829,833,836,831)
+            b,d,depth,lateral=view(a)
+            side=1 if n else -1
+            h=ramp(460,782,x)
+            # Anchor each blade at the shoulder blade, with its topmost
+            # joint just visible past the mantle. Fold on the hidden side.
+            if side*d>0:
+                joint=track(b,735,746,686,576,378,262,245)
+                span=track(b,.96,1,1.04,1.04,1.03,1.,.93,.37,-.24,-.74,-.91,-.97,-.96)
                 op=1.
             else:
-                px=track(a,250,318,387,447,627,700,716)
-                span=track(a,-.94,-.82,-.56,.10,.63,.82,.92)
-                py=track(a,832,835,834,845,835,838,831)
-                op=ramp(78,59,a)+ramp(99,118,a)
-            xx=px+(x-584)*span
-            yy=py+(y-829)+f*h*57
-            xx-=span*h*abs(f)*26
+                joint=track(b,245,322,483,525,625,712,735)
+                span=track(b,-.96,-.76,-.30,.09,.7,.91,.96)
+                op=ramp(66,53,b)+ramp(92,106,b)
+            root=joint-123*span
+            xx=root+(x-461)*span-span*h*abs(f)*23
+            yy=918+(y-918)*(1-.18*(1-abs(span)))+f*h*56
             yy+=f*(1-h)*ramp(912,840,y)*13
-            return xx,yy,op
-        s.part("Wing"+("Near" if near else "Far"),"Wings",299 if near else 151,
+            return 490+d*(xx-490),yy,op*ramp(.025,.22,abs(span))
+        from dataclasses import replace
+        def top(x,y,a,f,n=near,fn=flap):
+            b,d,k,c=view(a)
+            u,v,alpha=fn(x,y,a,f)
+            return u,v,alpha*ramp(.45,.92,k*(1 if n else -1))
+        name="Wing"+("Near" if near else "Far")
+        s.part(name,"Wings",151 if near else 152,
                (445,804,364,208),wing,flap,("Turn","WingL" if near else "WingR"),step=24)
+        s.layers.append(replace(s.layers[-1],name=name+"Front",order=282,coords=top))
     tail(s)
 
 
@@ -52,25 +61,37 @@ def tail(s):
             layer_path(p,f"M{x-15} {y-14} Q{x-11} {y+21} {x+11} {y+11} L{x+18} {y-12}",
                        gradient(x-10,y-8,x+15,y+10,"#e5dbf7","#e3d9f6","#cabde8"),"#b5a4da",1.6)
     def plan(a):
-        reach=track(a,1,-.08,-.84,-.94,-1.02,-1.06,-1.08,-1.05,-1,-.97,-.43,.62,1.04)
-        position=track(a,344,493,568,577,525,510,445)
+        b,d,k,c=view(a)
+        if d>0:
+            reach=track(b,1,.67,.05,-.48,-.84,-1.01,-1.04,-1,-.93,-.72,-.12,.58,1.04)
+        else:
+            reach=track(b,1,1.05,1.055,1.06,1.06,1.04,1.04)
+        position=track(b,344,419,444,451,469,469,445)+100*k
         return reach,position
     def curl(x,y,a,r,t):
         h=ramp(444,178,x)
         reach,position=plan(a)
         # Where the projected span is short the arc faces the viewer.
-        roundness=ramp(.82,.028,abs(reach))
-        u=position+(x-440)*reach + roundness*(y-1080)*(.65-.57*ramp(120,148,a))
-        u+=r*36*(.55+h)+t*h*h*68*abs(reach)
-        v=y-9+9*ramp(70,180,a)+t*h*51+r*h*21
-        v+=roundness*(x-422)*.27
-        # The tail passes behind the hair when crossing the body's plane.
-        return u,v,1.,track(a,63,65,61,65,64,64,67,74,289,307,312,314,314)
+        b,_,k,c=view(a)
+        roundness=ramp(.76,.10,abs(reach))
+        u=position+(x-440)*reach+roundness*(y-1080)*(.28-.24*ramp(102,128,b))
+        # Delay the tip, not the point where the tail leaves the pelvis.
+        u+=r*36*(.13+h)+t*h*h*59*abs(reach)
+        v=y-9+9*ramp(70,180,b)+(t*47+r*19)*h
+        v+=roundness*(x-422)*.22
+        return u,v,1.,62
     s.part("Tail","Tail",62,(124,1015,393,294),scales,curl,
            ("Turn","TailRoot","TailTip"),step=25)
-    # When the tail points directly at the viewer, show the rounded reverse
-    # of its bend. Scale rows converge towards the tip instead of becoming
-    # a paper-thin edge. Tuck it under the hair at both ends of the turn.
+    # In back views the tail is in front of the skirt but still behind
+    # the hair. Its attachment is hidden by the lower edge of the mantle.
+    from dataclasses import replace
+    def over(x,y,a,r,t):
+        b,_,_,_=view(a)
+        u,v,_,_=curl(x,y,a,r,t)
+        return u,v,ramp(108,122,b)
+    s.layers.append(replace(s.layers[-1],name="TailBack",order=308,coords=over))
+
+    # When the tail points directly at the viewer, show its rounded bend.
     def bend(p):
         d=("M354 1060 Q425 1020 500 1060 L499 1122 C493 1181 486 1245 432 1250 "
            "C377 1254 358 1181 354 1131Z")
@@ -89,11 +110,11 @@ def tail(s):
         layer_path(p,d,None,"#392f46",4)
     def toward(x,y,a,r,t):
         reach,position=plan(a)
-        open_=ramp(.98,.27,abs(reach))*ramp(118,143,a)
+        open_=ramp(.82,.29,abs(reach))*ramp(118,143,a)
         h=ramp(1050,1248,y)
         u=position+(x-429)*(.55+.45*open_)-reach*(12+h*123)+r*(20+24*h)
-        v=y+(r*14+t*24)*h-151*(1-open_)*h
+        v=y+(r*14+t*24)*h-110*(1-open_)*h
         # Hide the extra rim within the unturned portion of the tail.
-        return u,v,ramp(.25,.82,open_),290+27*ramp(.71,.92,open_)
+        return u,v,ramp(.23,.72,open_),316
     s.part("TailBend","Tail",290,(335,1010,186,259),bend,toward,
            ("Turn","TailRoot","TailTip"),step=31)

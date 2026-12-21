@@ -76,7 +76,7 @@ def smoke(exe, work, backend):
     result.check_returncode()
     if not all(data.get(k) for k in ("ok", "native", "rename", "suspend_resume", "offline_preview")):
         raise ValueError("Incomplete application checks")
-    if data["platform"] != backend or data["version"] != VERSION or data["distinct_frames"] < 26:
+    if data["platform"] != backend or data["version"] != VERSION or data["distinct_frames"] < 30 or data["meshes"] < 68:
         raise ValueError("Wrong platform, version or incomplete motion")
     for key, source in (("model", MODEL / "Longlong.moc3"), ("sheet", SRC / "assets/longlong/turnaround.png"),
                         ("depleted", SRC / "assets/longlong/depleted.png")):

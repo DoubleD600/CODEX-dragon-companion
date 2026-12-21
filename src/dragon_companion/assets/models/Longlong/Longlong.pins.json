@@ -14,5 +14,21 @@
   "crown": [
     "ArtAhoge",
     121
+  ],
+  "SocketR": [
+    "ArtSocketR",
+    22
+  ],
+  "ArmR": [
+    "ArtArmR",
+    13
+  ],
+  "SocketL": [
+    "ArtSocketL",
+    22
+  ],
+  "ArmL": [
+    "ArtArmL",
+    11
   ]
 }

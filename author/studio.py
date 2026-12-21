@@ -21,10 +21,19 @@ BASE=ROOT/'src'/'dragon_companion'/'assets'/'models'
 DIM=2048
 W,H=1280,1360
 PPU=640
-TURN=[0,10,20,30,38,45,52,59,65,71,77,83,87,90,96,103,111,118,124,130,135,141,149,153,157,161,165,173,180]
+# Extra stations at the silhouette crossings. The last station reuses the
+# first, including all combinations of pose, expression and secondary motion.
+HALF=sorted(set(range(0,181,6)) | set(range(45,124,6)) | {15,21,33,135,147,153,159,165})
+TURN=HALF+[360-a for a in reversed(HALF[:-1])]
 NORMAL=(-1,0,1)
 TWO=(-1,1)
 ZERO=(0,1)
+
+
+def view(degrees):
+    """Distance from front, viewing side, projected depth and lateral axes."""
+    theta=radians(degrees)
+    return min(degrees,360-degrees), 1 if degrees<=180 else -1, sin(theta), cos(theta)
 
 
 def ramp(a,b,x):
@@ -160,7 +169,7 @@ class Studio:
         self.parts={}
         self.pins={}
         self.labels={}
-        self.axes('Turn',TURN,0,'转身 · 正面到背面')
+        self.axes('Turn',TURN,0,'转身 · 一周')
         self.axes('Breath',ZERO,.5,'呼吸')
         self.axes('BodyAngleZ',(-10,0,10),0,'身体倾斜')
         self.axes('AngleZ',(-20,0,20),0,'歪头')
@@ -244,7 +253,12 @@ class Studio:
         # Shelf pack the trimmed, individually matted parts. The 8px gutters
         # isolate ink and hair highlights at small desktop scales.
         bands=[]
+        shared={}
         for l in sorted(self.layers,key=lambda layer:-layer.img.height()):
+            key=l.img.cacheKey()
+            if key in shared:
+                l.u,l.v,l.texture=shared[key]
+                continue
             w,h=l.img.width()+16,l.img.height()+16
             for band in bands:
                 if band[0]+w<=DIM and band[2]>=h:
@@ -257,6 +271,7 @@ class Studio:
                 band=[0,nxt,h,len(pages)-1]
                 bands.append(band)
             l.u,l.v,l.texture=band[0]+8,band[1]+8,band[3]
+            shared[key]=(l.u,l.v,l.texture)
             p=QPainter(pages[l.texture])
             p.drawImage(l.u,l.v,l.img)
             p.end()
@@ -286,18 +301,27 @@ class Studio:
                      "Ahoge":{"crown":(9,26)}}[l.name]
             for k,xy in anchors.items():
                 self.pins[k]=["Art"+l.name,int(((points-xy)**2).sum(axis=1).argmin())]
+        for k,xx in (('L',602),('R',398)):
+            if l.name in ('Arm'+k,'Socket'+k):
+                self.pins[l.name]=["Art"+l.name,int(((points-(xx,909))**2).sum(axis=1).argmin())]
         x,y=points.T
         uv=np.stack(((x-l.left+l.u)/DIM,1.-(y-l.top+l.v)/DIM),axis=1)
         mesh=Mesh(norm(x,y),uv,idx)
         ids=[self.params[k] for k in l.axes]
         def sample(cell):
             vals=[self.rig.params[i].keys[j] for i,j in zip(ids,cell)]
+            if l.axes[0]=="Turn" and vals[0]==360:
+                vals[0]=0
             d=l.coords(x,y,*vals)
             opacity=d[2] if len(d)>=3 else 1.
             order=d[3] if len(d)>=4 else l.order
             return norm(*d[:2]),np.clip(opacity,0.,1.),order
+        from stations import compact
+        keys=()
+        if l.axes[0]=="Turn" and l.name not in ("MouthDrops","MouthProfile","SocketL","SocketR","ArmL","ArmR","SleeveL","SleeveR"):
+            keys,sample=compact(TURN,[self.rig.params[i].n_keys for i in ids[1:]],sample,(W,H))
         self.rig.add_mesh(ArtMeshSpec("Art"+l.name,mesh,self.parts[l.group],l.texture,
-                          l.order,1.,l.parent,ids,sample))
+                          l.order,1.,l.parent,ids,sample,keys))
 
     def build(self,output=None):
         name=self.name

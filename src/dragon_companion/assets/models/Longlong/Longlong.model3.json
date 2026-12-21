@@ -19,8 +19,15 @@
       "Turn": [
         {
           "File": "motions/Turn.motion3.json",
-          "FadeInTime": 0.18,
-          "FadeOutTime": 0.21
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
+        }
+      ],
+      "Reverse": [
+        {
+          "File": "motions/Reverse.motion3.json",
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
         }
       ],
       "Wave": [
@@ -40,8 +47,8 @@
       "Quota": [
         {
           "File": "motions/Quota.motion3.json",
-          "FadeInTime": 0.18,
-          "FadeOutTime": 0.21
+          "FadeInTime": 0.0,
+          "FadeOutTime": 0.0
         }
       ],
       "Flight": [

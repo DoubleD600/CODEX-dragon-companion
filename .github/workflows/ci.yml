@@ -57,5 +57,5 @@ jobs:
           if ($archives.Count -ne 3) {throw "Expected the Windows, model and source archives"}
           $film = 'dist/Longlong-2.1.mp4'
           if (-not (Test-Path -LiteralPath $film)) {throw 'Missing offline demo'}
-          gh release create $version --verify-tag --latest --title "龙龙 $version · Live2D、改名与本机朗读" --notes-file build/github-release.md $archives $film dist/SHA256SUMS.txt
+          gh release create $version --verify-tag --latest --title "龙龙 $version · 转一圈，尾巴第二名" --notes-file build/github-release.md $archives $film dist/SHA256SUMS.txt
           if ($LASTEXITCODE -ne 0) {throw "Release creation failed"}

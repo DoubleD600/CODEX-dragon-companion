@@ -2,7 +2,7 @@
   "Version": 3,
   "Meta": {
     "PhysicsSettingCount": 9,
-    "TotalInputCount": 27,
+    "TotalInputCount": 18,
     "TotalOutputCount": 13,
     "VertexCount": 22,
     "Fps": 60,
@@ -64,7 +64,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -73,16 +73,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -164,7 +155,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -173,16 +164,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -243,7 +225,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -252,16 +234,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -322,7 +295,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -331,16 +304,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -401,7 +365,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -410,16 +374,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -480,7 +435,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -489,16 +444,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -559,7 +505,7 @@
             "Target": "Parameter",
             "Id": "ParamBodyAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -568,16 +514,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -659,7 +596,7 @@
             "Target": "Parameter",
             "Id": "ParamBodyAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -668,16 +605,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }
@@ -759,7 +687,7 @@
             "Target": "Parameter",
             "Id": "ParamBodyAngleZ"
           },
-          "Weight": 65,
+          "Weight": 72,
           "Type": "Angle",
           "Reflect": false
         },
@@ -768,16 +696,7 @@
             "Target": "Parameter",
             "Id": "ParamAngleX"
           },
-          "Weight": 24,
-          "Type": "X",
-          "Reflect": true
-        },
-        {
-          "Source": {
-            "Target": "Parameter",
-            "Id": "ParamTurn"
-          },
-          "Weight": 11,
+          "Weight": 28,
           "Type": "X",
           "Reflect": true
         }

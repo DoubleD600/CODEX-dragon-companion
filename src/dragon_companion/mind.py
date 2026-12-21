@@ -13,7 +13,7 @@ REST = ("hum", "look", "stretch", "tea", "wink", "peek", "turn", "yawn", "hum", 
 LABELS = {"feed": "喂点心", "share": "分一半", "rain": "下场雨", "pat": "摸摸头",
           "hug": "抱一下", "again": "再说一句", "report": "到哪了", "open": "看会话",
           "tea": "喝口茶", "wake": "叫醒她", "more": "再来一下", "wipe": "擦一擦",
-          "bowl": "递个碗", "quota": "几点回", "limits": "看额度"}
+          "bowl": "递个碗", "quota": "几点回", "limits": "看额度", "reverse": "反着转", "turn": "再转一圈"}
 
 
 def running(task, wall):
@@ -311,7 +311,7 @@ class Mind:
             # No fake work or silent switch back to a normal face at zero.
             self.asleep = False
             if now >= self.next_leak and now - self.last_touch > 6:
-                options = ("flop", "drool_turn", "bowl", "drool", "wipe", "flop")
+                options = ("flop", "drool_turn", "bowl", "drool", "wipe", "drool_reverse")
                 pose = options[self.leak_index % len(options)]
                 self.leak_index += 1
                 self.next_leak = now + self.rng.uniform(18, 32)
@@ -396,8 +396,15 @@ class Mind:
                       text=self.quota.report(self.wall), reply="limits")
         elif zone in ("wipe","bowl"):
             self.play(zone, now, seconds=5.8, reply="bowl" if zone == "wipe" else "quota")
+        elif zone in ("lap","spinout","rear_pat"):
+            if self.quota.empty:
+                self.play("flop" if zone!="rear_pat" else "empty_pat", now,
+                          "dry_rear" if zone=="rear_pat" else "dry_lap", reply="wipe")
+            else:
+                pose={"lap":"wing", "spinout":"dizzy", "rear_pat":"wink"}[zone]
+                self.play(pose, now, zone, reply="pat" if zone!="lap" else "reverse")
         elif self.quota.empty:
-            pose = {"turn":"drool_turn", "shake":"flop", "feed":"dry_feed", "again":"drool",
+            pose = {"turn":"drool_turn", "reverse":"drool_reverse", "back":"drool_back", "shake":"flop", "feed":"dry_feed", "again":"drool",
                     "wake":"drool", "boop":"wipe", "tea":"bowl", "tail":"flop",
                     "cloud":"wipe", "rain":"bowl", "drop":"flop","look":"drool_turn"}.get(zone, "empty_pat")
             self.next_leak = now + 23
@@ -433,7 +440,7 @@ class Mind:
             self.play("cloud", now, reply="rain", seconds=5)
         elif self.combo >= 3 and zone in ("horn", "boop", "tail", "body", "wing"):
             self.play("combo", now, reply="pat")
-        elif zone in ("look", "turn", "back"):
+        elif zone in ("look", "turn", "back", "reverse"):
             self.play(zone, now, seconds=5.3, reply="pat")
         elif zone in ("horn", "flick", "wing", "tail", "boop", "drop"):
             self.play(zone, now, reply="pat" if zone in ("horn", "boop") else "again")

@@ -29,24 +29,38 @@ def smooth(v):
 
 
 def turn_path(age):
-    # Unweight one foot, pass the profile, linger, glance back, settle.
-    return 90*(smooth((age-.15)/.99)+smooth((age-1.22)/.96)-
-               smooth((age-2.71)/.98)-smooth((age-3.81)/1.14))
+    # Angle and angular velocity at each story beat. Move through the two
+    # profiles instead of coming to a full stop at every quarter turn.
+    keys=((.12,0,0),(1.17,90,35),(2.32,180,0),(2.54,180,0),
+          (3.65,270,36),(4.80,360,0))
+    if age<=keys[0][0]:
+        return 0.
+    for (start,a,v),(end,b,w) in zip(keys,keys[1:]):
+        if age<end:
+            t=(age-start)/(end-start)
+            return a+(b-a)*smooth(t)+(end-start)*t*(1-t)*((1-t)*v-t*w)
+    return 360.
+
+
+def nearest(position,goal):
+    """Choose the equivalent heading nearest to an unwrapped physical angle."""
+    gap=(goal-position)%360
+    return position+(gap-360 if gap>180 else gap)
 
 
 def angle_target(pose,age,gaze):
-    if pose in ("turn","drool_turn"):
-        return turn_path(age)
-    if pose in ("sulk","back"):
+    if pose in ("turn","drool_turn","reverse","drool_reverse"):
+        return (-1 if pose.endswith("reverse") else 1)*turn_path(age)
+    if pose in ("sulk","back","drool_back"):
         return 180*smooth((age-.07)/1.66)
-    if pose=="look":
-        return 87*smooth(age/1.0)*(1-smooth((age-3.9)/1.0))
+    if pose in ("look","look_right"):
+        return (-87 if pose=="look_right" else 87)*smooth(age/1.0)*(1-smooth((age-3.9)/1.0))
     if pose=="cloud":
         return 54*smooth(age/1.15)*(1-smooth((age-3.1)/.88))
     if pose=="rain":
         return 36*smooth(age/.83)
     if pose in ("idle","peek","think","search"):
-        return 16*smooth((-gaze-.2)/.8)
+        return 16*(smooth((-gaze-.2)/.8)-smooth((gaze-.2)/.8))
     return 0.
 
 
@@ -59,9 +73,6 @@ def advance_angle(position,speed,goal,dt):
         acc=clamp(24*24*(goal-position)-48*speed,-1280,1280)
         speed=clamp(speed+acc*h,-193,193)
         position+=speed*h
-        if position<0 or position>180:
-            position=clamp(position,0,180)
-            speed=0.
     if abs(goal-position)<.035 and abs(speed)<.4:
         return goal,0.
     return position,speed
@@ -102,7 +113,9 @@ class Performer:
             self.dynamics.clear()
         target=angle_target(pose,age,q.gaze_x)
         if manual is not None:
-            target=clamp(manual,0.,180.)
+            target=manual
+        elif dt:
+            target=nearest(self.turn,target)
         if reduced and manual is None:
             target=0.
         if dt:
@@ -114,7 +127,8 @@ class Performer:
         turn=self.turn
         yaw_speed=self.velocity/156.
         speed=abs(yaw_speed)
-        visibility=1-smooth((turn-28)/65)
+        phase=turn%360.
+        visibility=1-smooth((min(phase,360-phase)-28)/65)
         body=clamp(.58*q.body-1.44*yaw_speed,-7.5,7.5)
         head=clamp(.72*q.head+1.25*yaw_speed,-13,13)
         if dt:
@@ -185,8 +199,8 @@ class Performer:
             right_arm,fold_r=reach(pose,-1,t,age)
         left_arm=self.spring("arm_l",left_arm*visibility,21,.75,dt)
         right_arm=self.spring("arm_r",right_arm*visibility,21,.75,dt)
-        step=osc("foot",min(speed,1.)*.89*sin(turn*pi/78)+q.kick*.018,20,.72)
-        return dict(ParamTurn=turn,ParamBreath=.5+steady*.35*sin(t*2.32),
+        step=osc("foot",min(speed,1.)*.85*sin(turn*pi/90)+q.kick*.018,20,.72)
+        return dict(ParamTurn=360. if phase==0. and turn>0 else phase,ParamBreath=.5+steady*.35*sin(t*2.32),
                     ParamAngleX=clamp(q.gaze_x*12*visibility-6*yaw_speed,-23,23),
                     ParamAngleY=clamp(-q.nod*2.0-q.gaze_y*4,-20,20),
                     ParamAngleZ=head,ParamBodyAngleZ=body,

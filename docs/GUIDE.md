@@ -6,8 +6,8 @@
 
 **Mac 用户**请看[芯片选择、安装、首次打开和升级](MACOS.md)。Mac 版用顶部菜单栏的龙龙头像唤回角色，双指轻点可打开右键菜单。以下安装和快捷方式步骤适用于 Windows。
 
-1. 下载 [DragonCompanion-v2.1.0-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
-2. 新版本放到新文件夹，避免混用两版 Qt 和动画库。2.1 和 2.0 分开保存偏好，试用时可以同时开。决定日常使用 2.1 后，建议从旧版托盘选 **退出桌宠**，避免重复提示。旧目录可留作回退。
+1. 下载 [DragonCompanion-v2.1.1-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.1/DragonCompanion-v2.1.1-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
+2. 在旧版托盘菜单选 **退出桌宠**，试飞窗口也要退出。新版本放到新文件夹，避免混用两版 Qt 和动画库。2.1.1 直接使用 2.1.0 的偏好，昵称、位置、外观、书签和声音设置都会保留。2.0 的设置单独保存。旧目录可以留作回退。
 3. 双击 `DragonCompanion.exe`。无历史位置时通常出现在桌面右下角，重新打开会唤回已运行的窗口。右键 **大小和偏好 → 回到屏幕右下角** 可重置位置。
 4. 旧快捷方式仍指向原路径。在新目录的 PowerShell 运行所需的安装命令即可更新快捷方式。开机启动监视器在下次登录时用新路径启动。手动打开桌宠不依赖监视器。
 
@@ -18,7 +18,7 @@
 
 开机启动会在当前账户的启动文件夹创建快捷方式。监视器约每 2.5 秒检查一次可见的 ChatGPT 或 Codex 窗口，检测到从无到有才会拉起桌宠。主动退出桌宠后不会立即重开。用 `.\DragonCompanion.exe --remove-startup` 移除下次登录的启动项。已在运行的监视器可在注销时结束。
 
-如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v2.1.0-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/SHA256SUMS.txt) 比较。
+如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v2.1.1-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.1/SHA256SUMS.txt) 比较。
 
 ## 给她改名
 
@@ -30,11 +30,13 @@
 
 ## 换外观和转身
 
-- **龙龙 · Live2D** 是初始外观。右键 **陪我一会儿 → 转个身**，或按住 Shift 拖动角色。向左拖到侧脸，再拖到背面，向右拖回正面。松手后她会短暂停留再回到当前动作。手动转身不会移动桌宠位置。拖不动时请先确认正在用 Live2D 外观。
+- **龙龙 · Live2D** 是初始外观。右键打开 **陪我一会儿**，选 **向左转一圈**、**向右转一圈** 或 **背过去一下**。看到「尾巴第二名」这句时，看看动画末尾是谁还在晃。
+- **用手转**　按住 **Shift** 在角色身上水平拖动，朝任一方向都能转过 360°。停在任意角度，或反向拖看发梢、翅尖和裙摆回弹。松手稍等，她会回到当前动作。普通拖动仍然换位置。
+- **藏起来的小反应**　手动转满一圈后松手，她会扇翅庆祝。一次拖动连转两圈以上，她会晕乎乎地摇头。背对你时轻点后脑勺，她会回头眨眼。额度耗尽时另有流口水台词。专注或重要进度提示期间，转圈后的庆祝会让位给正事。
 - **龙龙 · 原画** 保留 2.0 的平面原画、关节动画与分段视角。切换路径为 **右键 → 龙龙的外观**，名字随改名更新。另有 CrossPet 动作集、八套节日装和初版动画。
 - 如不需要自动转身或持续摆动，可选 **大小和偏好 → 减少动态效果**。静止时按需重绘，仍能用 Shift 查看角度。想让她完全停下来，选 **藏到托盘**。再次唤回会刷新当前进度。
 
-![从正脸到背面](media/angles.png)
+![依次经过两侧和背面的八个角度](media/angles.png)
 
 ## 认识龙龙和小泡
 

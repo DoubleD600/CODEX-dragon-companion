@@ -14,7 +14,7 @@ PENDULUMS=(
     ("Wings",9,[("WingL",2.2,39),("WingR",-2.2,39)]),
     ("Tail",13,[("TailRoot",2.5,82),("TailTip",3.7,88)]),
     ("Train",11,[("SkirtL",2.6,98),("SkirtR",2.8,98)]))
-MOTIONS=(("Idle","idle",5.4,True),("Turn","turn",5.3,False),("Wave","wave",3.,False),
+MOTIONS=(("Idle","idle",5.4,True),("Turn","turn",5.3,False),("Reverse","reverse",5.3,False),("Wave","wave",3.,False),
          ("Pat","pat",3.,False),("Quota","drool_turn",5.8,False),("Flight","wing",2.6,False))
 EXPRESSIONS={
     "Calm":dict(Depleted=0,MouthForm=0,MouthOpenY=0,Shine=0,Cheek=0,Brow=0,EyeLOpen=1,EyeROpen=1),
@@ -35,7 +35,7 @@ def physics():
     for i,(name,radius,outputs) in enumerate(PENDULUMS):
         source="BodyAngleZ" if name in ("Wings","Tail","Train") else "AngleZ"
         inputs=[dict(Source=entry(key),Weight=wt,Type=t,Reflect=ref)
-                for key,wt,t,ref in ((source,65,"Angle",False),("AngleX",24,"X",True),("Turn",11,"X",True))]
+                for key,wt,t,ref in ((source,72,"Angle",False),("AngleX",28,"X",True))]
         dest=[dict(Destination=entry(key),VertexIndex=j+1,Scale=scale,Weight=weight,Type="Angle",Reflect=False)
               for j,(key,scale,weight) in enumerate(outputs)]
         points=[dict(Position={"X":0,"Y":j*radius},Mobility=.83 if j else 1,
@@ -58,8 +58,10 @@ def motion(pose,seconds,loop):
     for frame in range(count+1):
         t=frame*seconds/count
         q=goal(pose,t,t,(0.,0.))
-        blink=max(0,1-abs(t-1.3)*9.6) if pose in ("idle","turn") else 0.
+        blink=max(0,1-abs(t-1.3)*9.6) if pose in ("idle","turn","reverse") else 0.
         data=performer.drive(q,pose,t,t,blink,0.,False)
+        if pose=="reverse":
+            data["ParamTurn"]=max(0.,360.+performer.turn)
         if loop and frame>count-10:
             wt=(frame-count+10)/10
             data={k:value+(samples[0][1][k]-value)*wt for k,value in data.items()}
@@ -95,7 +97,10 @@ def add_clips(s,spec,write):
     for name,pose,duration,loop in MOTIONS:
         file="motions/"+name+".motion3.json"
         write(file,motion(pose,duration,loop))
-        refs["Motions"][name]=[dict(File=file,FadeInTime=.18,FadeOutTime=.21)]
+        # A scalar fade between the equivalent 360 and 0 headings would
+        # play an unwanted second spin. The choreography settles on its own.
+        orbit=name in ("Turn","Reverse","Quota")
+        refs["Motions"][name]=[dict(File=file,FadeInTime=0. if orbit else .18,FadeOutTime=0. if orbit else .21)]
     refs["Expressions"]=[]
     for key,values in EXPRESSIONS.items():
         file="expressions/"+key+".exp3.json"

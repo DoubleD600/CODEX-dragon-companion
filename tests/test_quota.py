@@ -51,6 +51,18 @@ class QuotaTests(unittest.TestCase):
                 self.assertIn("预计",self.m.action.text)
         self.assertEqual(self.m.pose(12),"drool")
 
+    def test_turning_replies_respect_quota(self):
+        for move,normal,empty in (("lap","wing","flop"),("spinout","dizzy","flop"),
+                                  ("rear_pat","wink","empty_pat"),("reverse","reverse","drool_reverse")):
+            self.m.touch(move,3)
+            self.assertEqual(self.m.pose(3),normal)
+            self.assertTrue(self.m.action.text)
+        self.send((12,100),20)
+        for move,pose in (("lap","flop"),("spinout","flop"),("rear_pat","empty_pat"),("reverse","drool_reverse")):
+            self.m.touch(move,21)
+            self.assertEqual((self.m.pose(21),self.m.action.reply),(pose,"wipe"))
+            self.assertTrue(self.m.action.text)
+
     def test_two_empty_windows_partial_and_out_of_order_reports(self):
         self.send((100,100),10)
         self.assertEqual(self.m.action.kind,"dry_both")

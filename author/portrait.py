@@ -54,6 +54,19 @@ def contour(t,a):
 
 
 def face(x,y,a):
+    b,d,_,_=view(a)
+    if d>0:
+        return jaw(x,y,b)
+    # Reverse the contour parameter, not the triangle winding. Ease the
+    # second cheek back to its exact, asymmetric front drawing at the seam.
+    u,v,alpha=jaw(1140-x,y,b)
+    front=jaw(x,y,0)
+    other=jaw(1140-x,y,0)
+    keep=ramp(42,0,b)
+    return 980-u+(front[0]+other[0]-980)*keep,v+(front[1]-other[1])*keep,alpha
+
+
+def jaw(x,y,a):
     u,v=contour(x,a)
     before=contour(x-.1,a)
     after=contour(x+.1,a)
@@ -68,6 +81,7 @@ def face(x,y,a):
     u=cx+(u-cx)*s
     v=419+(v-419)*s
     u+=ramp(94,124,a)*ramp(423,187,u)*(123*ramp(680,450,v)+48*ramp(106,119,a))
+    u+=ramp(405,221,u)*ramp(642,407,v)*63*ramp(0,39,a)
     return u,v,ramp(123,116,a)
 
 
@@ -78,16 +92,28 @@ def paint_face(p):
 
 
 def eye_site(a,near):
+    b,d,_,_=view(a)
+    if d>0:
+        return eye_arc(b,near)
+    x,y,w,h=eye_arc(b,not near)
+    _,y0,w0,h0=eye_arc(0,near)
+    _,ym,wm,hm=eye_arc(0,not near)
+    front=ramp(43,0,b)
+    return 980-x,y+(y0-ym)*front,w+(w0-wm)*front,h+(h0-hm)*front
+
+
+def eye_arc(a,near):
     # (lash center x, iris center y, lash width, aperture height)
     if near:
         return (track(a,620,532,438,353,265,218,218),
                 track(a,696,694,691,679,672,671,673),
                 track(a,152,149,139,121,86,73,64),
                 track(a,112,112,113,113,105,100,100))
-    return (track(a,360,343,319,294,258,214,199,191,185,191,199,203,205),
+    fold=ramp(39,64,a)
+    return (track(a,360,343,321,298,267,255,247,229,209,206,211,215,216),
             track(a,702,696,692,686,674,671,673),
-            track(a,145,112,70,55,44,38,38),
-            track(a,110,108,103,100,97,94,92))
+            track(a,145,112,70,55,44,38,38)*(1-.97*fold),
+            track(a,110,108,103,100,97,94,92)*(1-.59*fold))
 
 
 def eyes(s,near):
@@ -95,7 +121,8 @@ def eyes(s,near):
     eyecode='Eye'+ident+'Open'
     s.axes(eyecode,(0,.10,.64,1),1,'睁眼 '+ident)
     def visibility(a):
-        return ramp(117,105,a) if near else ramp(65,59,a)
+        b,d,_,_=view(a)
+        return ramp(116,109,b) if near==(d>0) else ramp(64,60,b)
 
     x0,y0,w0,h0=eye_site(0,near)
     cx=602 if near else 391
@@ -104,14 +131,16 @@ def eyes(s,near):
         px,py,w,h=eye_site(a,near)
         u=px+(x-x0)*w/w0
         v=py+(y-y0)*h/h0
-        if not near:
-            u+=ramp(33,49,a)*ramp(634,754,y)*5
+        b,d,_,_=view(a)
+        if near!=(d>0):
+            u+=d*ramp(33,49,b)*ramp(634,754,y)*5
         return u,v
 
     def iris(x,y,a,op,gx,gy,dew):
         wx=ramp(76,35,abs(x-cx))*ramp(61,24,abs(y-cy))
         # Narrow pupils a little at the temple, with a fixed-height aperture.
-        thin=(.34*ramp(44,91,a) if near else .14*ramp(0,52,a))
+        b,d,_,_=view(a)
+        thin=.34*ramp(44,91,b) if near==(d>0) else .14*ramp(0,52,b)
         x=x+wx*(gx*9.3-(x-cx)*thin)
         y=y-gy*5.0*wx
         y=cy+(y-cy)*op+10*(1-op)
@@ -167,7 +196,7 @@ def eyes(s,near):
         rect=(294,572,162,100);mx,my=379,621
     def empty_eye(x,y,a,dew):
         px,py,w,h=eye_site(a,near)
-        k=max(.49,w/w0)
+        k=w/w0
         return px+(x-mx)*k,py+(y-my)*h/h0-6,visibility(a)*dew
     s.part("EyeEmpty"+ident,"Eyes",417,rect,(WF,d),empty_eye,
            ("Turn","Depleted"),s.cheek,step=17)
@@ -183,14 +212,16 @@ def eyes(s,near):
             layer_path(p,f"M{u} 42 L{u+6} 26",None,"#fbac9c",2)
     def cheek(x,y,a,b):
         px,py,w,h=eye_site(a,near)
-        inside=ramp(119,86,a) if near else ramp(48,29,a)
+        angle,d,_,_=view(a)
+        inside=ramp(119,86,angle) if near==(d>0) else ramp(48,29,angle)
         return px+(x-60)*w/w0,py+62+y-35,(.43+.56*b)*visibility(a)*inside
     s.part("Blush"+ident,"Face",402,(0,0,122,70),pink,cheek,("Turn","Cheek"),s.cheek,step=21)
 
 
 def mouth_xy(a):
-    return (track(a,493,418,335,278,223,221,221),
-            track(a,783,777,776,775,766,762,762))
+    b,d,_,_=view(a)
+    return (493+d*(track(b,493,418,335,278,223,221,221)-493),
+            track(b,783,777,776,775,766,762,762))
 
 
 def lips(s):
@@ -200,12 +231,14 @@ def lips(s):
         layer_path(p,"M15 15 Q19 17 24 15 L19 24Z","#fff9ec")
     def open_lip(x,y,a,op,smile,dew):
         cx,cy=mouth_xy(a)
+        a=view(a)[0]
         nx=x-32
         sy=cy+op*(y-21)-smile*8*(nx/24)**2
         sx=cx+nx*(.37+op*.63+.43*abs(smile))*track(a,1,.90,.58,.45,.45)
         return sx,sy,op*ramp(110,90,a)*(1-dew)
     def resting(x,y,a,op,smile,dew):
         cx,cy=mouth_xy(a)
+        a=view(a)[0]
         nx=x-32
         sy=cy+(y-19)-smile*15*(nx/27)**2+smile*3
         sx=cx+nx*(.25+.53*abs(smile))*track(a,1,.95,.68,.62,.62)
@@ -218,15 +251,17 @@ def lips(s):
     def wet(x,y,a,dew,drip,dab):
         h=ramp(697,733,y)
         cx,cy=mouth_xy(a)
+        a,d,_,_=view(a)
+        outer=505+d*(x-505)
         k=track(a,1,.89,.555,.427,.35,.33,.32)
-        cx+=9*ramp(31,69,a)
+        cx+=9*d*ramp(31,69,a)
         # The farther drop tucks under the lower lip before the profile.
-        hide=ramp(52,75,a)*ramp(512,486,x)
+        hide=ramp(52,75,a)*ramp(512,486,outer)
         pull=1-(1-dab)*(1-hide)
         v=cy-12+(y-691)*(.99+.17*h*drip)-np.maximum(0,y-703)*pull*.94
-        v+=6*ramp(480,555,x)*ramp(45,67,a)*ramp(701,673,y)
+        v+=6*ramp(480,555,outer)*ramp(45,67,a)*ramp(701,673,y)
         xx=cx+(x-505)*k+h*drip*3
-        xx-=ramp(47,73,a)*ramp(503,539,x)*ramp(689,706,y)*6
+        xx-=d*ramp(47,73,a)*ramp(503,539,outer)*ramp(689,706,y)*6
         return xx,v,dew*ramp(81,71,a)
     d=("M445 692 Q446 673 466 678 Q495 678 541 672 Q568 670 562 698 L557 706 "
        "L553 738 L535 739 L526 708 L487 707 L481 737 L464 737 L458 709 L446 703Z")
@@ -235,9 +270,10 @@ def lips(s):
     def profile(x,y,a,dew,drip,dab):
         cx,cy=mouth_xy(a)
         h=ramp(695,733,y)
-        u=cx+9+(x-283)*track(a,1.8,1.66,1.29,1,.96,.93,.9)+h*drip*3
+        a,d,_,_=view(a)
+        u=cx+d*(9+(x-283)*track(a,1.8,1.66,1.29,1,.96,.93,.9))+h*drip*3
         v=cy-13+(y-688)*(.99+.17*h*drip)-np.maximum(0,y-700)*dab*.94
-        return u,v,dew*ramp(59,71,a)*ramp(111,98,a)
+        return u,v,dew*ramp(59,71,a)*ramp(109,101,a)
     outline=("M260 684 Q261 677 267 678 Q278 681 287 676 Q299 674 307 692 "
              "L304 704 L304 730 Q295 743 285 731 L282 705 L269 701 Q258 692 260 684Z")
     s.part('MouthProfile','Face',426,(251,668,68,78),(WS,outline),profile,
@@ -256,7 +292,7 @@ def portrait(s):
     s.axes('EyeLSmile',ZERO,0,'笑眼 · 左')
     s.axes('EyeRSmile',ZERO,0,'笑眼 · 右')
     s.part('Face','Face',390,(0,0,1140,262),paint_face,face,parent=s.cheek,
-           step=26,xs=ARC,ys=(247,253,257))
+           step=26,xs=ARC+[1140-t for t in ARC],ys=(247,253,257))
     for near in (False,True):
         eyes(s,near)
     lips(s)

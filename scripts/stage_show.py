@@ -1,5 +1,7 @@
 """A scripted studio shoot. Only the pet rig, fixed lines and vector scenery."""
 import argparse
+import io
+import wave
 from contextlib import contextmanager
 from math import cos, sin, pi
 import os
@@ -15,6 +17,7 @@ from PySide6.QtGui import (QColor, QImage, QPainter, QFont, QFontDatabase, QFont
                            QLinearGradient, QRadialGradient, QPainterPath, QPen)
 from PySide6.QtWidgets import QApplication
 
+from dragon_companion import __version__, chime
 from dragon_companion.face import star
 from dragon_companion.rig import Rig, cloud
 from dragon_companion.performance import smooth
@@ -30,14 +33,14 @@ FILM=(1440,810)
 BANNER=(1120,450)
 FPS=48
 STORY=(
-    (0.,   "turn",       "转个身", "等一下，", "尾巴还没到。", "按住 Shift 左右拖，看看她的背面。"),
+    (0.,   "turn",       "转一圈", "一圈！", "尾巴第二名。", "按住 Shift 左右拖，两个方向都能转满 360°。"),
     (5.6,  "pat",        "摸摸头", "……手别走。", "再借我两秒。", "点一下头发，再轻轻揉一揉。"),
     (8.5,  "snack",      "投喂",   "抹茶的！", "我就咬一小……", "喂一颗马卡龙，留意她的眼睛。"),
     (11.5, "share",      "分一半", "说好一人一半。", "小泡，松口！", "点气泡里的「分一半」，把小云叫来。"),
     (14.4, "read",       "读资料", "小泡当书签，", "不许飘。", "可以跟着一条会话，也可以跟着整个项目。"),
     (17.5, "test",       "跑测试", "嘘。", "测试在走独木桥。", "看小电脑上的勾，一盏一盏亮起来。"),
     (20.5, "drool",      "额度耗尽", "Token 用完了。", "口水还在流式输出。", "模拟用量达到 100%，龙龙开始放空。"),
-    (23.6, "drool_turn", "再找找", "背面呢？", "……也没额度。", "转到侧面，连口水都只剩一滴。"),
+    (23.6, "drool_reverse", "反着转", "倒带一下……", "口水收不回来！", "转到另一侧，连口水都只剩一滴。"),
     (29.1, "wipe",       "擦擦嘴", "缓存擦干净了。", "额度还是零。", "点脸颊，小泡会把纸巾送过来。"),
     (33.9, "bowl",       "拿碗接住", "接满这一碗，", "能换一个 Token 吗？", "点气泡接着演，或问问还要等多久。"),
     (37.2, "proud",      "额度恢复", "眼神回来了！", "刚才那是散热液。", "有了新的可用额度记录，她又精神了。"),
@@ -148,7 +151,7 @@ def paint_pet(p,actor,x,top,scale,pose,clock,age,*,snap=False,facing=None,speak=
         p.translate(-160,0)
         actor.manual=facing
         actor.paint(p,pose,clock,gaze=look,snap_age=age if snap else None,
-                    speaking=age if speak and pose not in ("turn","drool_turn","sleep") else -1.)
+                    speaking=age if speak and pose not in ("turn","drool_reverse","sleep") else -1.)
     finally:
         p.restore()
 
@@ -177,7 +180,7 @@ def film_frame(rig,t,snap=False):
         p.restore()
         txt(p,149,65,100,42,"龙龙",26,text,800,space=2)
         line(p,231,77,231,98,"#b1a6c9",1.7)
-        txt(p,253,66,355,43,"DRAGON COMPANION   2.1",15,accent,700,space=2.4,latin=True)
+        txt(p,253,66,355,43,"DRAGON COMPANION   "+__version__,15,accent,700,space=2.4,latin=True)
         p.save()
         a=1 if idx==0 else smooth(elapsed/.22)
         p.setOpacity(a)
@@ -194,7 +197,7 @@ def film_frame(rig,t,snap=False):
         line(p,142,713,457,713,"#c9c1db",2)
         line(p,142,713,142+315*min(1,t/DURATION),713,accent,3.4)
         txt(p,478,690,80,40,f"{len(STORY):02d}",19,MUTED,600,latin=True)
-        look=(.44*sin(1.6*t),.2*sin(t*1.28)) if pose not in ("turn","drool_turn") else (0,0)
+        look=(.44*sin(1.6*t),.2*sin(t*1.28)) if pose not in ("turn","drool_reverse") else (0,0)
         paint_pet(p,rig,1027,50,2.72,pose,t+32,elapsed,snap=snap,look=look)
     return im
 
@@ -207,27 +210,32 @@ def banner(rig,t):
         twinkle(p,824,228,t,470,PLUM)
         txt(p,74,61,514,34,"DRAGON COMPANION",16,PLUM,700,space=3.4,latin=True)
         txt(p,65,106,316,124,"龙龙",98,INK,800,space=1.4)
-        txt(p,300,132,120,62,"2.1",38,PLUM,700,latin=True)
+        txt(p,300,132,120,62,__version__,36,PLUM,700,latin=True)
         star(p,287,134,9.4,"#e5ae5c")
-        txt(p,74,247,551,62,"「等一下，尾巴还没到。」",35,INK,700,space=-.7)
-        txt(p,78,331,520,43,"按住 Shift 左右拖，让她转个身。",22,MUTED,500)
+        txt(p,74,247,551,62,"「一圈！尾巴第二名。」",35,INK,700,space=-.7)
+        txt(p,78,331,520,43,"按住 Shift 左右拖，陪她转个 360°。",22,MUTED,500)
         paint_pet(p,rig,825,12,1.64,"turn",31+t,t,speak=False)
     return im
 
 
 def plates():
     r=actor()
-    angles=(0,43,90,135,180)
-    im=canvas(1600,506)
+    angles=range(0,360,45)
+    im=canvas(1600,992)
     with painter(im) as p:
-        g=QLinearGradient(0,0,1600,470)
-        g.setColorAt(0,QColor("#ecebfc"))
-        g.setColorAt(1,QColor("#e3dff2"))
+        g=QLinearGradient(0,0,1600,992)
+        g.setColorAt(0,QColor("#f3efff"))
+        g.setColorAt(.48,QColor("#e8e2f8"))
+        g.setColorAt(1,QColor("#e1edff"))
         p.fillRect(im.rect(),g)
         for i,a in enumerate(angles):
-            x=174+i*314
-            paint_pet(p,r,x,14,1.64,"idle",0.,0.,snap=True,facing=a,speak=False)
-            txt(p,x-85,441,170,46,str(a)+"°",23,PLUM,700,True,latin=True)
+            x=200+(i%4)*400
+            y=(i//4)*496
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255,255,255,73))
+            p.drawEllipse(QPointF(x,y+220),177,177)
+            paint_pet(p,r,x,y+10,1.67,"idle",0.,0.,snap=True,facing=a,speak=False)
+            txt(p,x-130,y+431,260,43,str(a)+"°",24,PLUM,700,True,latin=True)
     assert im.save(str(MEDIA/"angles.png"))
     im=canvas(1680,425)
     with painter(im) as p:
@@ -246,13 +254,27 @@ def plates():
     assert im.save(str(MEDIA/"expressions.png"))
 
 
-def encode(output,fps,count,size,make,flags):
+def soundtrack(path,duration,cues):
+    """Compose only generated phrases. No microphone or desktop recording."""
+    frames=bytearray(round(duration*chime.RATE)*2)
+    for at,key in cues:
+        with wave.open(io.BytesIO(chime.tone(key))) as src:
+            start=round(at*chime.RATE)*2
+            data=src.readframes(src.getnframes())
+            frames[start:start+len(data)]=data
+    with wave.open(str(path),"wb") as dest:
+        dest.setparams((1,2,chime.RATE,0,"NONE","NONE"))
+        dest.writeframes(frames)
+
+
+def encode(output,fps,count,size,make,flags,sound=None):
     import imageio_ffmpeg
     w,h=size
     rig=actor()
     args=[imageio_ffmpeg.get_ffmpeg_exe(),"-hide_banner","-loglevel","error","-y",
           "-f","rawvideo","-pix_fmt","bgra","-s",f"{w}x{h}","-r",str(fps),"-i","-",
-          "-an","-map_metadata","-1",*flags,str(output)]
+          *(["-i",str(sound),"-c:a","aac","-b:a","96k"] if sound else ["-an"]),
+          "-map_metadata","-1",*flags,str(output)]
     with subprocess.Popen(args,stdin=subprocess.PIPE,
             creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)) as proc:
         for i in range(count):
@@ -277,6 +299,8 @@ def main():
         encode_film()
         return
     plates()
+    soundtrack(MEDIA/"chimes.wav",4.55,[(i*.5+.05,name) for i,name in enumerate(
+        ("pat","feed","cloud","turn","reverse","done","break","boop","oops"))])
     if not opts.video and not opts.loop:
         r=actor()
         banner(r,0).save(str(BUILD/"banner.png"))
@@ -285,15 +309,17 @@ def main():
             frame.scaledToWidth(880,Qt.SmoothTransformation).save(str(BUILD/f"study-{idx}.png"))
         return
     if opts.loop:
-        encode(MEDIA/"live2d.webp",24,132,BANNER,banner,
+        encode(MEDIA/"live2d.webp",30,165,BANNER,banner,
                ["-codec:v","libwebp_anim","-pix_fmt","bgra","-quality","87","-compression_level","5","-loop","0"])
     if opts.video:
         encode_film()
 
 
 def encode_film():
+    soundtrack(BUILD/"cues.wav",DURATION,[(.24,"turn"),(5.7,"pat"),(8.65,"feed"),(11.72,"cloud"),
+               (20.66,"oops"),(23.77,"reverse"),(29.24,"boop"),(34.18,"cloud"),(37.38,"done"),(40.64,"pat")])
     encode(DIST/"Longlong-2.1.mp4",FPS,round(FPS*DURATION),FILM,film_frame,
-           ["-codec:v","libx264","-crf","16","-preset","medium","-pix_fmt","yuv420p","-movflags","+faststart"])
+           ["-codec:v","libx264","-crf","16","-preset","medium","-pix_fmt","yuv420p","-movflags","+faststart"],BUILD/"cues.wav")
 
 
 if __name__=="__main__":

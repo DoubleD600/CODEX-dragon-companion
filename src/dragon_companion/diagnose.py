@@ -75,7 +75,8 @@ def verify(report: Path) -> int:
         for skin, pose, age in (
             ("live2d", "turn", 0), ("live2d", "turn", .645), ("live2d", "turn", 1.18),
             ("live2d", "turn", 1.70), ("live2d", "turn", 2.31), ("live2d","pat",1.22),
-            ("live2d", "drool_turn", .645), ("live2d","drool_turn",1.18), ("live2d","bowl",1.22),
+            ("live2d", "turn", 3.65), ("live2d", "turn", 4.8), ("live2d", "reverse", .81),
+            ("live2d", "drool_reverse", 1.15), ("live2d", "drool_turn", .645), ("live2d","drool_turn",1.18), ("live2d","bowl",1.22),
             ("live2d", "wink", 1), ("live2d", "read", 1), ("live2d", "wipe", 2.1),
             ("longlong", "turn", 0), ("longlong", "turn", .65), ("longlong", "turn", 2),
             ("longlong", "read", 2), ("longlong", "pat", .72), ("longlong", "wave", .9),
@@ -103,7 +104,7 @@ def verify(report: Path) -> int:
             files = [v for v in ART.glob(pattern) if v not in (SHEET, DEPLETED)]
             result[suffix] = sum(not QImage(str(v)).isNull() for v in files)
         result["ok"] = bool(result["native"] and result["distinct_frames"] == len(frames)
-                            and result["meshes"] >= 56 and result["parameters"] >= 38
+                            and result["meshes"] >= 68 and result["parameters"] >= 38
                             and result["webp"] == 57 and result["legacy"] >= 32)
     except Exception as exc:
         result["error"] = type(exc).__name__

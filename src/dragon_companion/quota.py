@@ -2,7 +2,7 @@
 from datetime import datetime
 
 KEYS = ("primary", "secondary")
-EMPTY_POSES = frozenset(("drool", "drool_turn", "wipe", "bowl", "dry_feed", "empty_pat", "flop"))
+EMPTY_POSES = frozenset(("drool", "drool_turn", "drool_reverse", "drool_back", "wipe", "bowl", "dry_feed", "empty_pat", "flop"))
 
 
 def expires(part, stamp):

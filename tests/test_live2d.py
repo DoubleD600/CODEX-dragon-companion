@@ -16,7 +16,7 @@ from dragon_companion.__main__ import profile, preferences
 from dragon_companion.cubism import FOLDER, LiveModel
 from dragon_companion.mind import Mind
 from dragon_companion.motion import goal
-from dragon_companion.performance import Performer, advance_angle
+from dragon_companion.performance import Performer, advance_angle, nearest
 from dragon_companion.preferences import read_prefs
 from dragon_companion.preview import FirstFlight, settings
 from dragon_companion.rig import Rig, STAGE_W, STAGE_H
@@ -27,7 +27,7 @@ from dragon_companion.ui import PetWindow, SHOWCASE, QUOTA_SHOW
 class MotionTests(unittest.TestCase):
     def test_whole_turn_each_frame_rate_and_pose(self):
         for fps in (18,30,60):
-            for pose in ("turn","drool_turn"):
+            for pose in ("turn","drool_turn","reverse","drool_reverse"):
                 driver = Performer()
                 track = []
                 trace = []
@@ -35,11 +35,14 @@ class MotionTests(unittest.TestCase):
                     t = i/fps
                     q = goal(pose,t,t,(0.,0.))
                     v = driver.drive(q,pose,t,t,0.,0.,False)
-                    track.append(v["ParamTurn"])
+                    self.assertTrue(0<=v["ParamTurn"]<=360)
+                    self.assertAlmostEqual(v["ParamTurn"]%360,driver.turn%360)
+                    track.append(driver.turn*(-1 if pose.endswith("reverse") else 1))
                     trace.append(v)
-                    self.assertEqual(v["ParamDepleted"],float(pose=="drool_turn"))
-                self.assertGreater(max(track),179.9)
-                self.assertLess(track[-1],.1)
+                    self.assertEqual(v["ParamDepleted"],float(pose.startswith("drool")))
+                self.assertAlmostEqual(track[-1],360,delta=.1)
+                self.assertTrue(all(u<=v+.005 for u,v in zip(track,track[1:])))
+                self.assertGreater(sum(267<a<273 for a in track),1)
                 self.assertLess(max(abs(a-b) for a,b in zip(track,track[1:])),194/fps)
                 self.assertGreater(sum(87<a<93 for a in track), 1)
                 for channel in ("HairBack","HairTip","HairFront","Ahoge","WingL","WingR",
@@ -47,6 +50,26 @@ class MotionTests(unittest.TestCase):
                     values = [item["Param"+channel] for item in trace]
                     self.assertGreater(max(values)-min(values),.055,channel)
                 self.assertNotEqual(trace[fps]["ParamTailRoot"], trace[fps]["ParamTailTip"])
+
+    def test_manual_rotation_unwrapped_and_short_return(self):
+        self.assertEqual(nearest(359,2),362)
+        self.assertEqual(nearest(-365,0),-360)
+        self.assertEqual(nearest(720,358),718)
+        p=Performer()
+        q=goal("idle",0,0,(0,0))
+        elapsed=0.
+        for dest in (-375,380,765):
+            for _ in range(184):
+                prior=p.turn
+                p.drive(q,"idle",elapsed,0,0,0,False,manual=dest)
+                elapsed+=1/30
+                if elapsed>.04:
+                    self.assertLessEqual(abs(p.turn-prior),193/30+.0001)
+            self.assertAlmostEqual(p.turn,dest,delta=.1)
+        for _ in range(32):
+            p.drive(q,"idle",elapsed,0,0,0,False)
+            elapsed+=1/30
+        self.assertAlmostEqual(p.turn,720,delta=.1)
 
     def test_interrupt_and_repeated_redraw_preserve_momentum(self):
         x,v = 90.,150.
@@ -107,11 +130,15 @@ class MotionTests(unittest.TestCase):
         self.assertTrue({"ParamDab","ParamDrip","ParamShine","ParamTurn","ParamDepleted"} <= params)
         self.assertEqual({row["Name"] for row in refs["Expressions"]},
                          {"Calm","Delight","Smile","Wink","Surprise","Sleep","Empty"})
-        self.assertEqual(set(refs["Motions"]),{"Idle","Turn","Flight","Quota","Wave","Pat"})
+        self.assertEqual(set(refs["Motions"]),{"Idle","Turn","Reverse","Flight","Quota","Wave","Pat"})
         for group,clips in refs["Motions"].items():
             motion=json.loads((folder/clips[0]["File"]).read_text())
             self.assertEqual(len(motion["Curves"]),motion["Meta"]["CurveCount"])
             self.assertTrue(all(item["Id"] in params for item in motion["Curves"]))
+            if group in ("Turn","Reverse","Quota"):
+                seg=next(m["Segments"] for m in motion["Curves"] if m["Id"]=="ParamTurn")[1::3]
+                self.assertEqual((seg[0],seg[-1]), (360,0) if group=="Reverse" else (0,360))
+                self.assertLess(max(abs(a-b) for a,b in zip(seg,seg[1:])),6.5)
         for record in refs["Expressions"]:
             expr=json.loads((folder/record["File"]).read_text())
             self.assertTrue(all(item["Id"] in params for item in expr["Parameters"]))
@@ -131,7 +158,7 @@ class NativeTests(unittest.TestCase):
     def test_art_mesh_regions_facial_switch_and_scale(self):
         m=LiveModel()
         self.assertEqual(m.dim,1024)
-        for a in (0,45,90,135,180):
+        for a in (0,45,90,135,180,225,270,315,360):
             vals={"ParamTurn":a}
             im=m.render(vals,320)
             h=im.height()
@@ -140,10 +167,10 @@ class NativeTests(unittest.TestCase):
             self.assertIn("horn",zones)
             self.assertIn("body",zones)
             self.assertIn("head",zones)
-            if a in (0,90,180):
+            if a in (0,90,180,270,360):
                 self.assertIn("tail",zones)
                 self.assertIn("wing",zones)
-            if a<100:
+            if min(a,360-a)<100:
                 self.assertIn("boop",zones)
             else:
                 self.assertNotIn("boop",zones)
@@ -163,6 +190,27 @@ class NativeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             m.render({},332)
 
+    def test_continuous_seam_shoulders_ornament_and_eyes(self):
+        m=LiveModel()
+        self.addCleanup(m.close)
+        raised=dict(ParamArmL=.87,ParamElbowL=.68,ParamArmR=-.73,ParamElbowR=.4,
+                    ParamAngleZ=7,ParamBodyAngleZ=-3,ParamHairL=.63,ParamTassel=-.51)
+        front=m.render(raised,320).copy()
+        for heading in (360,-360,720):
+            self.assertEqual(front,m.render(dict(raised,ParamTurn=heading),320))
+        for heading in range(361):
+            m.update(dict(raised,ParamTurn=heading))
+            for side in "LR":
+                arm=m.sample(*m.pins["Arm"+side])
+                joint=m.sample(*m.pins["Socket"+side])
+                self.assertAlmostEqual(arm[0],joint[0],delta=.000002)
+                self.assertAlmostEqual(arm[1],joint[1],delta=.000002)
+        for heading,eyes,pin in ((90,(1,0),1),(180,(0,0),1),(270,(0,1),0),(-90,(0,1),0)):
+            m.update({"ParamTurn":heading})
+            self.assertEqual(tuple(m.sample("ArtEye"+s)[2] for s in "LR"),eyes)
+            self.assertEqual(m.sample("ArtFlower")[2],pin)
+            self.assertEqual(m.sample("ArtRibbon")[2],pin)
+
     def test_mouth_moves_with_profile_and_boot_does_not_trigger_head_pat(self):
         m=LiveModel()
         self.addCleanup(m.close)
@@ -172,7 +220,7 @@ class NativeTests(unittest.TestCase):
         for boot in ("ArtBootFlowerL","ArtBootFlowerR"):
             i=m.regions[:].index(m.ids.index(boot)+1)
             self.assertEqual(m.hit((i%320+.5)/320, (i//320+.5)/m.frame.height()),"body")
-        for turn,mouth in ((0,"ArtMouthDrops"),(90,"ArtMouthProfile")):
+        for turn,mouth in ((0,"ArtMouthDrops"),(90,"ArtMouthProfile"),(270,"ArtMouthProfile")):
             def low(dab):
                 m.render({"ParamDepleted":1,"ParamTurn":turn,"ParamDab":dab},320)
                 self.assertGreater(m.sample(mouth)[2],.95)
@@ -238,6 +286,24 @@ class NativeTests(unittest.TestCase):
             w.frame_time+=.6
             w.tick()
             self.assertIsNone(w.rig.manual)
+            # Start from the current interpolated heading, then go the
+            # opposite way through the seam. Only an actual lap earns a cue.
+            start=w.rig.performer.turn
+            QTest.mousePress(w,Qt.LeftButton,Qt.ShiftModifier,pt)
+            dest=pt+QPoint(round(320*w.scale),0)
+            QTest.mouseMove(w,dest)
+            self.assertLess(w.rig.manual-start,-360)
+            QTest.mouseRelease(w,Qt.LeftButton,Qt.ShiftModifier,dest)
+            for i in range(120):
+                w.frame_time+=.025
+                w.repaint()
+                self.app.processEvents()
+                w.tick()
+                if w.rig.manual is None:
+                    break
+            self.assertLess(w.rig.performer.turn-start,-356)
+            self.assertEqual(w.mind.action.kind,"lap")
+            self.assertEqual(w.anchor,anchor)
             w.hide()
             self.assertTrue(w.paused)
             self.assertFalse(w.timer.isActive())

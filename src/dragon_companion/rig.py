@@ -173,10 +173,10 @@ class Rig:
         from .effects import paint, accessory
         from .thirst import dab, paint_empty
         dry = pose in EMPTY_POSES
-        if pose == "idle" and gaze[0] < -.72 and abs(gaze[1]) < .85 and not reduced:
+        if pose == "idle" and self.manual is None and (abs(gaze[0]) if self.live else -gaze[0]) > .72 and abs(gaze[1]) < .85 and not reduced:
             self.look_since = self.look_since or t
             if 1.1 < (t - self.look_since) % 10 < 3.9:
-                pose = "look"
+                pose = "look_right" if gaze[0] > 0 else "look"
         else:
             self.look_since = None
         q, age, blink = self.motion.advance(t, pose, gaze, pressed, swing, reduced, snap_age)
@@ -207,10 +207,11 @@ class Rig:
             surface = self.live
             values = self.performer.drive(q,pose,t,age,blink,voice,pressed,swing,reduced,
                                            snap_age is not None,self.manual)
-            angle = values["ParamTurn"]
+            heading = values["ParamTurn"]
+            angle = min(heading,360-heading)
             side = 2 if angle>=104 else 1 if angle>=61 else 0
             self.last_side = side
-            self.last_frame = ("depleted-" if dry else "") + f"live2d-{angle:.1f}"
+            self.last_frame = ("depleted-" if dry else "") + f"live2d-{heading:.1f}"
             dest = surface.rect()
             res = min(1280,max(264,round(factor*dest.width()*1.31)))
             # The legs alternately support weight as the torso turns.
@@ -220,7 +221,7 @@ class Rig:
             if dry and self.dry_surface is None:
                 self.dry_surface = Surface(depleted=True)
             surface = self.dry_surface if dry else self.surface
-            side = direction("turn" if pose=="drool_turn" else pose, age, gaze)
+            side = direction("turn" if pose in ("drool_turn","drool_reverse","reverse") else pose, age, gaze)
             if side != self.last_side:
                 self.last_side, self.alt_ms = side, t
             turn = clamp((t - self.alt_ms)*4, 0, 1)

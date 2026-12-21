@@ -42,15 +42,16 @@ def back_hair(s):
             outer_locks(p)
         def map_wisp(x,y,a,r,t,far=far):
             h=ramp(527,1093,y)
-            side=sin(radians(a))
-            if far:
-                offset=track(a,0,102,195,238,122,25,25)+side*h*45
-                alpha=ramp(62,40,a)+ramp(107,138,a)
+            b,d,k,_=view(a)
+            side=-1 if far else 1
+            if side*d<0:
+                shift=track(b,0,126,247,261,171,57,27)+abs(k)*h*67
+                alpha=1-ramp(48,63,b)+ramp(104,124,b)
             else:
-                offset=track(a,-7,-22,-42,-54,-48,-41,-28)-side*ramp(853,528,y)*15
+                shift=track(b,0,-18,-38,-51,-44,-39,-27)-abs(k)*ramp(853,528,y)*14
                 alpha=1
-            u=x+offset+h*(r*18+t*h*45)
-            return u,y+t*h*(7 if far else -7),alpha
+            u=x+d*shift+h*(r*18+t*h*45)
+            return u,y-t*h*7*side,alpha
         s.part("HairCurl"+("R" if far else "L"),"Hair",88+int(far),
                (65 if far else 640,476,295,656),wisp,map_wisp,
                ("Turn","HairBack","HairTip"),s.head,step=34)
@@ -73,12 +74,13 @@ def back_hair(s):
         layer_path(p,"M748 671 Q748 728 799 794 Q761 728 776 587 Q750 681 760 704Z","#e3dcf5")
     def mane_map(x,y,a,r,t):
         h=ramp(565,1101,y)
-        side=sin(radians(a))
-        left=ramp(434,187,x)
-        # A genuine cutaway at the front of the profile is essential: the
-        # cheek and chin must describe the silhouette, not the rear hair.
-        retreat=ramp(564,804,y)*left*track(a,0,58,148,161,28,0,0)
-        u=(x-485)*(1+.02*side-.10*side*h)+485+side*(10+39*h)+retreat
+        b,d,k,_=view(a)
+        side=abs(k)
+        left=ramp(434,187,485+d*(x-485))
+        # A cutaway gives the chin its own profile. Widen the cutaway
+        # smoothly to keep its mesh from folding over the jaw.
+        retreat=ramp(554,811,y)*left*track(b,0,58,140,151,28,0,0)
+        u=(x-485)*(1+.02*side-.10*side*h)+485+k*(10+39*h)+d*retreat
         u+=h*(r*21+t*34*h)
         v=y+t*8*h*(x-480)/291+r*3*h
         return u,v
@@ -93,15 +95,35 @@ def back_hair(s):
            "Q630 1081 639 1051 Q659 1066 693 1049 C642 1053 680 993 707 942 "
            "C726 891 664 857 697 726 L682 513Z")
         layer_path(p,d,gradient(459,599,387,1114,"#f6f4fa","#f7f4fb","#f9f7ff","#e1d9f6"))
-        s.paint(p,B,d)
+        # Leave a clean gutter inside the bottom curls. The outline on
+        # the sheet belongs to the full-length lock only, never the crown.
+        p.save()
+        p.setClipPath(path(d))
+        s.paint(p,B,"M330 521 L665 532 Q655 808 683 905 L637 982 L598 1009 "
+                    "L562 1071 L535 1086 Q480 1108 428 1083 L392 1052 L343 1044 "
+                    "Q309 1003 282 945 L302 813Z")
+        p.restore()
+        layer_path(p,"M273 879 Q239 977 302 1027 Q262 976 273 879Z","#ded5f3")
+        layer_path(p,"M340 947 C330 1011 391 1059 364 1080 Q392 1058 369 1015Z","#e4dbf5")
+        layer_path(p,"M492 978 Q455 1047 499 1106 Q473 1052 492 978Z","#e0d6f2")
+        layer_path(p,"M613 881 C627 942 566 1047 626 1085 C578 1026 657 945 613 881Z","#dfd3ef")
+        layer_path(p,"M282 1041 Q302 1069 272 1063 Q298 1078 315 1059 "
+                   "Q339 1093 294 1100 Q344 1115 378 1082 Q390 1104 366 1111 "
+                   "Q400 1130 431 1101 Q447 1134 420 1129 Q476 1136 501 1108 "
+                   "Q540 1131 593 1118 Q577 1110 581 1091 Q614 1109 650 1095 "
+                   "Q630 1081 639 1051 Q659 1066 693 1049 Q669 1052 670 1032",
+                   None,"#645979",2.8)
     def sweep(x,y,a,r,t):
         h=ramp(563,1100,y)
-        # Avoid applying the profile's cutaway twice to the forward locks.
-        width=track(a,.66,.65,.66,.72,.98,1.03,1)
-        offset=track(a,230,235,238,174,57,9,0)
-        u=490+(x-490)*width+offset+(r*22+t*33*h)*h
-        v=y+t*h*(x-490)*.032+r*h*4
-        return u,v,ramp(86,103,a)
+        b,d,k,_=view(a)
+        # Sweep a full length lock across the shoulder. The root stays in
+        # the crown, while the bottom edge rolls out behind the wing.
+        grow=ramp(87,137,b)
+        width=.19+.81*grow
+        offset=track(b,193,193,193,193,73,20,0)
+        u=490+(x-490)*width+d*offset+(r*22+t*33*h)*h
+        v=492+(y-492)*(.84+.16*grow)+h*(t*(x-490)*.032+r*4)
+        return u,v,ramp(94,104,b)
     s.part("HairCape","Hair",362,(219,456,525,705),cape,sweep,
            ("Turn","HairBack","HairTip"),s.head,step=32)
     curls(s)
@@ -125,7 +147,7 @@ def bang_coords(x,y,a):
     z=ramp(338,585,y)*ramp(159,85,a)
     u=high*(1-z)+low*z
     left=np.interp(y,[302,350,385,424,475,557,629,712],[405,298,262,234,209,193,190,188])
-    u=np.maximum(u,left)
+    u=left+np.maximum(u-left,.13*(u-left))
     h=ramp(0,90,a)
     v=y-h*ramp(399,674,y)*(10+15*ramp(510,351,x))
     return u,v
@@ -144,59 +166,23 @@ def fringe(s):
         p.setClipRect(QRectF(185,289,489,415))
         s.paint(p,F,d)
     def drift(x,y,a,t):
-        u,v=bang_coords(x,y,a)
+        b,d,_,_=view(a)
+        if d>0:
+            u,v=bang_coords(x,y,b)
+        else:
+            # Reflect the projected guides, keeping the original UVs and
+            # asymmetry of the fringe throughout the front crossing.
+            u,v=bang_coords(982-x,y,b)
+            start,_=bang_coords(x,y,0)
+            opposite,_=bang_coords(982-x,y,0)
+            u=982-u+(start+opposite-982)*ramp(44,0,b)
         z=ramp(406,677,y)
-        return u+11*t*z,v+t*2*z,ramp(129,109,a)
+        return u+11*t*z,v+t*2*z,ramp(127,108,b)
     s.part("Fringe","Hair",460,(190,292,528,414),bangs,drift,
            ("Turn","HairFront"),s.cheek,step=25,xs=STATIONS[0],ys=(440,510,590,645,678))
 
 
 def sidelocks(s):
-    def far(p):
-        d=("M246 433 Q174 529 187 697 Q183 779 237 805 Q217 782 221 709 "
-           "Q235 759 284 775 Q297 754 311 750 Q335 761 349 763 "
-           "C288 727 272 570 321 464Z")
-        layer_path(p,d,gradient(204,493,263,912,"#f7f4fc","#f8f5fb","#e0d9f6"))
-        p.save()
-        p.setClipRect(QRectF(160,423,129,398))
-        s.paint(p,F,d)
-        p.restore()
-        layer_path(p,"M249 676 Q270 763 349 763 Q303 753 286 647 "
-                   "Q285 724 316 749 Q263 728 249 676Z","#dbd1f2")
-        layer_path(p,"M349 763 C288 727 272 570 321 464",None,"#a998d5",2.8)
-        layer_path(p,"M187 695 Q183 779 237 805 Q217 782 221 709",None,INK,3.2)
-        layer_path(p,"M221 709 Q236 758 284 775 Q306 759 310 751",None,LILAC,2.3)
-    def far_flow(x,y,a,f):
-        h=ramp(595,891,y)
-        mid=ramp(4,45,a)
-        pass_eye=ramp(44,64,a)
-        roll=ramp(63,80,a)
-        marks=[155,185,217,244,280,294,310,332,349,374]
-        left=np.interp(x,marks,[165,183,201,221,241,262,274,290,303,315])
-        middle=np.interp(x,marks,[164,180,208,239,286,303,312,320,330,349])
-        end=np.interp(x,marks,[180,188,192,206,216,231,239,251,269,275])
-        low=x+(left-x)*mid+(middle-left)*pass_eye+(end-middle)*roll
-        top=bang_coords(x,y,a)[0]
-        k=ramp(404,566,y)
-        u=top*(1-k)+low*k+h*f*20
-        v=y-np.maximum(0,y-525)*(.1*pass_eye+.38*roll)
-        return u+36*ramp(61,84,a)*ramp(282,178,x),v,ramp(84,71,a)
-    s.part("LockFar","Hair",472,(154,419,219,519),far,far_flow,
-           ("Turn","HairR"),s.cheek,step=21)
-    def curl(p):
-        d=("M218 679 Q209 769 282 821 Q301 901 246 895 Q267 910 309 890 "
-           "Q308 913 291 920 Q330 899 332 881 Q367 833 327 764 L289 738 L260 685Z")
-        layer_path(p,d,"#f7f4fa",INK,3.3)
-        s.paint(p,F,d)
-    def curl_flow(x,y,a,f):
-        h=ramp(596,915,y)
-        retreat=ramp(38,63,a)
-        u=(x-289)*(1-.23*ramp(0,45,a))+289-55*ramp(5,45,a)
-        u+=202*retreat+h*f*20
-        v=y-132*retreat*ramp(552,921,y)
-        return u,v,ramp(68,58,a)
-    s.part("LockFarTip","Hair",376,(193,654,181,282),curl,curl_flow,
-           ("Turn","HairR"),s.cheek,step=21)
     def near(p):
         d=("M602 381 C653 427 702 554 689 659 Q688 728 629 762 "
            "Q648 764 669 751 C664 793 617 814 630 861 Q639 904 699 901 "
@@ -215,20 +201,41 @@ def sidelocks(s):
                    "Q650 887 691 830 Q751 777 759 720",None,INK,3.2)
         layer_path(p,"M659 794 Q701 771 718 724 Q710 768 659 794Z","#d8cef1")
         layer_path(p,"M677 832 Q638 891 685 899 Q622 894 677 832Z","#d8c9ea")
-    def near_flow(x,y,a,f):
-        h=ramp(598,878,y)
-        k=ramp(382,652,y)
-        anchor=track(a,689,630,515,425,210,184,199)
-        top=track(a,689,649,569,481,413,389,382)
-        width=track(a,1,1.05,1.17,1.47,1.41,1.23,1.1)
-        u=anchor*k+top*(1-k)+(x-689)*width
-        u+=ramp(629,756,y)*ramp(688,625,x)*ramp(32,90,a)*27
-        u-=ramp(736,891,y)*track(a,0,12,37,34,25,14,7)
-        u+=h*(f*34+track(a,0,2,0,1,29,74,89))
-        return u,y+h*f*6+47*ramp(94,138,a)*ramp(516,376,y),ramp(146,128,a)
-    s.part('LockNear','Hair',491,(580,360,206,564),near,near_flow,
-           ("Turn","HairL"),s.cheek,step=19,ys=(556,658,749,819,880))
+    # Root to tip in one mesh. No separate curl can detach and cross an
+    # eye when the lock recedes behind the cheek. Handedness stays fixed.
+    for side in (1,-1):
+        def flow(x,y,a,f,side=side):
+            b,d,_,_=view(a)
+            h=ramp(598,878,y)
+            k=ramp(382,652,y)
+            if d*side>0:
+                anchor,top=lock_path(b)
+                width=track(b,1,1.05,1.17,1.35,1.17,1,.91)
+                u=anchor*k+top*(1-k)+(x-689)*width
+                u+=ramp(629,756,y)*ramp(688,625,x)*ramp(32,90,b)*24
+                u-=ramp(736,891,y)*track(b,0,12,36,33,12,2,0)
+                u+=h*track(b,0,2,0,1,25,93,96)
+                v=y+47*ramp(94,138,b)*ramp(516,376,y)
+                alpha=ramp(150,134,b)
+                sway=1
+            else:
+                roll=ramp(27,77,b)
+                anchor=track(b,689,731,737,761,764,760,760)
+                top=track(b,689,694,683,682,682,682,682)
+                width=track(b,1,.81,.54,.40,.40,.40,.40)
+                u=anchor*k+top*(1-k)+(x-689)*width
+                v=y-np.maximum(0,y-500)*(.69*roll)
+                alpha=ramp(74,62,b)
+                sway=1-.9*roll
+            return 490+side*(u-490)+h*f*34*sway,v+h*f*6*sway,alpha
+        s.part('LockNear' if side>0 else 'LockFar','Hair',491,(580,360,206,564),near,flow,
+               ("Turn","HairL" if side>0 else "HairR"),s.cheek,step=19,ys=(556,658,749,819,880))
     temple(s)
+
+
+def lock_path(b):
+    return (track(b,689,630,515,425,268,229,228),
+            track(b,689,649,569,481,409,386,382))
 
 
 def curls(s):
@@ -259,8 +266,9 @@ def curls(s):
         layer_path(p,"M688 1001 Q674 1049 635 1067 Q676 1056 688 1001Z","#c6b5e7")
     def map_loop(x,y,a,r,t):
         h=ramp(591,1091,y)
-        u=x+track(a,36,21,3,-2,-7,-17,-11)+h*(r*19+t*39*h)
-        return u,y+t*h*6,ramp(17,57,a)*ramp(150,115,a)
+        b,d,_,_=view(a)
+        u=x+track(b,36,21,3,-2,-7,-17,-11)
+        return 490+d*(u-490)+h*(r*19+t*39*h),y+t*h*6*d,ramp(17,57,b)*ramp(150,115,b)
     s.part("HairSpiral","Hair",146,(526,514,355,627),loop,map_loop,("Turn","HairBack","HairTip"),s.head,step=29)
 
 
@@ -275,8 +283,9 @@ def temple(s):
         layer_path(p,"M247 623 Q256 678 286 681 Q263 662 283 598",None,LILAC,2.3)
     def profile_flow(x,y,a,f):
         h=ramp(482,675,y)
-        dx=track(a,59,39,23,0,-4,-5,0)
-        return x+dx+f*7*h,y+h*5*ramp(65,108,a),ramp(60,74,a)*ramp(125,108,a)
+        b,d,_,_=view(a)
+        dx=track(b,59,39,23,0,7,9,10)
+        return 490+d*(x+dx-490)+f*7*h,y+h*5*ramp(65,108,b),ramp(57,72,b)*ramp(125,108,b)
     s.part("FringeSide","Hair",483,(156,348,197,361),profile,profile_flow,
            ("Turn","HairFront"),s.cheek,step=21)
     def inner(p):
@@ -287,13 +296,13 @@ def temple(s):
         layer_path(p,"M432 898 Q393 880 426 836 Q387 880 432 898Z","#bcaae1")
         layer_path(p,"M421 875 Q420 857 442 842 Q504 828 522 766",None,"#6d5d88",2.3)
     def curtain(x,y,a,f):
+        b,d,_,_=view(a)
+        anchor,top=lock_path(b)
         k=ramp(415,653,y)
-        dx=track(a,254,192,86,0,-183,-224,-235)
-        xx=x+dx+(1-k)*track(a,0,18,23,11,49,51,52)
         h=ramp(612,873,y)
-        xx+=ramp(98,138,a)*(h*24+82*(1-k))
-        return xx+h*(f*29-23*ramp(51,86,a)),y+h*f*5,ramp(25,53,a)*ramp(150,131,a)
-    s.part("HairTemple","Hair",485,(380,354,205,560),inner,curtain,("Turn","HairL"),s.cheek,step=24)
+        xx=x-425+anchor*k+(top-37)*(1-k)-h*23*ramp(51,86,b)+h*69*ramp(112,143,b)
+        return 490+d*(xx-490)+h*f*30,y+h*f*5,ramp(26,51,b)*ramp(151,131,b)
+    side_detail(s,"HairTemple",485,(380,354,205,560),inner,curtain,s.cheek,24)
     def guard(p):
         d=("M329 376 C373 358 465 432 515 498 L516 730 Q448 833 438 905 "
            "C397 889 450 758 411 739 Q436 864 304 885 Q353 838 341 774 "
@@ -301,8 +310,22 @@ def temple(s):
         layer_path(p,d,gradient(342,462,442,886,"#f6f4fb","#f6f4fa","#f8f5fc"))
         layer_path(p,"M296 499 C293 634 273 743 201 795 C279 757 313 677 296 499Z","#ded3f5")
     def veil(x,y,a,f):
-        z=ramp(97,133,a)
-        h=ramp(685,850,y)
-        dx=track(a,300,298,287,241,-7,-2,7)
-        return x+dx+h*f*20+33*ramp(589,734,y)*ramp(97,115,a),y-h*67*z,ramp(86,101,a)*ramp(166,142,a)
-    s.part("HairVeil","Hair",480,(168,352,369,565),guard,veil,("Turn","HairL"),s.head,step=35)
+        b,d,_,_=view(a)
+        z=ramp(96,129,b)
+        h=ramp(648,906,y)
+        dx=track(b,294,294,294,244,12,-2,7)
+        u=x+dx+29*ramp(589,734,y)*ramp(97,115,b)+75*ramp(112,139,b)
+        return 490+d*(u-490)+h*f*20,y-h*(76+15*z),ramp(78,90,b)*ramp(166,142,b)
+    side_detail(s,"HairVeil",480,(168,352,369,565),guard,veil,s.head,35)
+
+
+def side_detail(s,name,order,bounds,paint,motion,parent,step):
+    # Two side-specific deformations share a painted surface. The visible
+    # guide and its parent lock always have the same physical input.
+    from dataclasses import replace
+    def left(x,y,a,f):
+        return motion(x,y,a,f) if a<=180 else (x,y,0.)
+    def right(x,y,a,f):
+        return motion(x,y,a,f) if a>180 else (x,y,0.)
+    s.part(name,"Hair",order,bounds,paint,left,("Turn","HairL"),parent,step=step)
+    s.layers.append(replace(s.layers[-1],name=name+'R',axes=("Turn","HairR"),coords=right))
