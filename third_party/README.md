@@ -1,5 +1,7 @@
 # Third-party components
 
+- macOS builds include the unmodified [certifi public CA bundle](https://github.com/certifi/python-certifi) under [MPL 2.0](https://www.mozilla.org/MPL/2.0/). The matching source archives are available on [PyPI](https://pypi.org/project/certifi/#files). See the [upstream notice](https://github.com/certifi/python-certifi/blob/master/LICENSE).
+
 - PySide6 Essentials / shiboken6 / Qt 6.11.2: LGPL-3.0 / GPL alternatives; source https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v6.11.2 and https://code.qt.io/cgit/qt/qtbase.git/tag/?h=v6.11.2. Additional Qt components/plugins retain their upstream notices. Shared libraries can be replaced in `_internal/PySide6`; the application imposes no restriction on modification or reverse engineering for debugging those libraries.
 - psutil 7.2.2: BSD-3-Clause, source https://github.com/giampaolo/psutil/tree/release-7.2.2.
 - PyInstaller 6.22.3 bootloader: GPL with distribution exception, source https://github.com/pyinstaller/pyinstaller/tree/v6.22.3.

@@ -56,7 +56,7 @@ def notes():
     text = source.partition("## 更新要点\n")[2].partition("\n## ")[0].strip()
     if not text or len(text) > 2000 or re.search(r"[<>]|\]\(", text):
         raise ValueError("Expected concise plain-text release highlights")
-    return text.replace("\n- ", "\n• ").removeprefix("- ")
+    return "\n".join("• " + line.removeprefix("- ") for line in text.splitlines() if line.strip())
 
 
 def assemble(folder, out, tag):

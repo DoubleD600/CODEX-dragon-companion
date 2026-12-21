@@ -98,11 +98,17 @@ def smoke(exe, work, backend):
 
 
 def stage_volume(folder):
+    from importlib.metadata import version
     run("/usr/bin/ditto", DIST / APP, folder / APP)
     (folder / "Applications").symlink_to("/Applications", target_is_directory=True)
     shutil.copy2(ROOT / "docs/MACOS.md", folder / "安装与使用.txt")
     licenses = folder / "Licenses"
     licenses.mkdir()
+    ca_version = version("certifi")
+    (licenses / "certifi.txt").write_text(
+        f"certifi {ca_version} / Mozilla CA roots (unmodified)\n"
+        f"Source  https://pypi.org/project/certifi/{ca_version}/#files\n"
+        "License  https://www.mozilla.org/MPL/2.0/\n", encoding="utf-8")
     for name in ("LICENSE", "ASSETS.md"):
         shutil.copy2(ROOT / name, licenses / name)
     for src in (ROOT / "third_party").iterdir():
