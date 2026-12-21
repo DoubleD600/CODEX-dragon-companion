@@ -1,13 +1,16 @@
 # Changelog
 
-## 2.1.1 · 转一圈，尾巴第二名
+## 2.1.2 · 转一圈，尾巴第二名
 
 - Live2D 支持左右各转 360°。Shift 横拖支持跨过正面、连续多圈、半途反向和松手回正。保留「龙龙 · 原画」。
 - 统一肩膀和袖子的旋转点，两侧鬓发各自连到发梢。补齐另一侧的眼口、发饰、翅膀、裙摆和尾巴遮挡。
 - 新增背后摸头、转圈庆祝、连转晕乎和放空脸反转。九组本机合成短音沿用轻提示音开关。
+- 快速拖动时会等龙龙跟上再结算圈数。开场寒暄会让给转圈彩蛋，等待确认、任务完成和额度消息仍会优先显示。
 - Windows、Apple 芯片与 Intel Mac 共用同一模型。直接沿用本机 2.1 偏好。Codex 智能伙伴沿用 2.1 伙伴包。
 
-[下载与更新报告](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v2.1.1) · [有声演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.1/Longlong-2.1.mp4)
+[下载与更新报告](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v2.1.2) · [有声演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.2/Longlong-2.1.mp4)
+
+2.1.1 是[转身测试源码](https://github.com/DoubleD600/CODEX-dragon-companion/tree/v2.1.1)。完整安装包从 2.1.0 直接升级到 2.1.2。
 
 ## 2.1.0 · 龙龙
 

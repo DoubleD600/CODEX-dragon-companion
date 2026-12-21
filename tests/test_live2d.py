@@ -25,6 +25,23 @@ from dragon_companion.ui import PetWindow, SHOWCASE, QUOTA_SHOW
 
 
 class MotionTests(unittest.TestCase):
+    def test_lap_can_interrupt_greeting_but_not_work_alerts(self):
+        mind = Mind(settings(), 100)
+        mind.play("wave", 100, "morning", priority=1, seconds=5.5)
+        self.assertIsNone(mind.spin_reaction(346, 103))
+        self.assertEqual(mind.spin_reaction(360, 103), "lap")
+        self.assertEqual(mind.spin_reaction(720, 104), "spinout")
+        mind.play("ask", 104, priority=2)
+        self.assertIsNone(mind.spin_reaction(720, 105))
+        mind.play("done", 105, priority=2)
+        self.assertIsNone(mind.spin_reaction(360, 109))
+        mind.queue.clear()
+        self.assertEqual(mind.spin_reaction(360, 109), "lap")
+        mind.focus_until = 180
+        self.assertIsNone(mind.spin_reaction(720, 110))
+        mind.manual_nap = True
+        self.assertIsNone(mind.spin_reaction(720, 200))
+
     def test_whole_turn_each_frame_rate_and_pose(self):
         for fps in (18,30,60):
             for pose in ("turn","drool_turn","reverse","drool_reverse"):
@@ -253,6 +270,55 @@ class NativeTests(unittest.TestCase):
         r.skin="live2d"
         self.assertIsNotNone(r.live)
         self.assertIsNone(r._surface)
+
+    def test_two_laps_during_greeting_and_rear_pat(self):
+        w = PetWindow(settings(), FirstFlight(), object())
+        try:
+            QThreadPool.globalInstance().waitForDone()
+            self.app.processEvents()
+            w.show_pet()
+            w.timer.stop()
+            w.refresh_timer.stop()
+            w.frame_time = w.clock()
+
+            def frames(count):
+                for _ in range(count):
+                    w.frame_time += .025
+                    w.tick()
+                    w.repaint()
+                    self.app.processEvents()
+
+            def head():
+                return ((w.box.origin + QPointF(160, 90))*w.scale).toPoint()
+
+            frames(2)
+            anchor = QPoint(w.anchor)
+            start = w.rig.performer.turn
+            pt = head()
+            QTest.mousePress(w, Qt.LeftButton, Qt.ShiftModifier, pt)
+            dest = pt + QPoint(round(630*w.scale), 0)
+            QTest.mouseMove(w, dest)
+            QTest.mouseRelease(w, Qt.LeftButton, Qt.ShiftModifier, dest)
+            w.mind.play("wave", w.clock(), "morning", priority=1, seconds=5.5)
+            frames(184)
+            self.assertEqual(w.mind.action.kind, "spinout")
+            self.assertLess(w.rig.performer.turn - start, -710)
+            self.assertIsNone(w.rig.manual)
+            self.assertEqual(w.anchor, anchor)
+            w.act("back")
+            frames(90)
+            self.assertAlmostEqual(w.rig.performer.turn % 360, 180, delta=1)
+            QTest.mouseClick(w, Qt.LeftButton, Qt.NoModifier, head())
+            frames(60)
+            self.assertEqual(w.mind.action.kind, "rear_pat")
+            self.assertEqual(w.current_state(), "wink")
+        finally:
+            w.quitting = True
+            w.tray.hide()
+            w.close()
+            QThreadPool.globalInstance().waitForDone()
+            self.app.processEvents()
+            w.deleteLater()
 
     def test_shift_drag_releases_without_moving_pet_and_hide_suspends(self):
         w=PetWindow(settings(),FirstFlight(),object())

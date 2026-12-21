@@ -508,13 +508,14 @@ class PetWindow(QWidget):
             # Let a fast drag catch up, counting completed turns on screen
             # instead of cursor distance. Don't displace a pending work alert.
             shown = self.rig.performer.turn
-            if (abs(self.rig.manual-self.spin_start)<145 or abs(shown-self.rig.manual)<4
-                    or now-self.return_at>2.1 or self.reduced):
+            travel = abs(self.rig.manual - self.spin_start)
+            catch_up = 4.1 if travel >= 717 else 2.1
+            if (travel < 145 or abs(shown - self.rig.manual) < 1
+                    or now - self.return_at > catch_up or self.reduced):
                 self.rig.manual = None
-                distance = abs(shown-self.spin_start)
-                if (distance>=357 and self.mind.action.until<=now and
-                        not self.mind.focus_until and not self.mind.manual_nap):
-                    self.act("spinout" if distance>=717 else "lap")
+                reaction = self.mind.spin_reaction(abs(shown - self.spin_start), now)
+                if reaction:
+                    self.act(reaction)
         delta = clamp(now - self.prev_tick, 0, .16)
         self.prev_tick = now
         point = self.mapFromGlobal(QCursor.pos())
@@ -662,6 +663,7 @@ class PetWindow(QWidget):
         if self.rig.live and event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
             self.scrub = (event.globalPosition().x(),self.rig.performer.turn)
             self.spin_start = self.rig.manual = self.scrub[1]
+            self.mind.last_touch = self.clock()
             if self.mind.action.priority != 2:
                 self.mind.dismiss(self.clock())
             self.hovered = self.expanded = False

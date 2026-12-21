@@ -6,8 +6,8 @@
 
 **Mac 用户**请看[芯片选择、安装、首次打开和升级](MACOS.md)。Mac 版用顶部菜单栏的龙龙头像唤回角色，双指轻点可打开右键菜单。以下安装和快捷方式步骤适用于 Windows。
 
-1. 下载 [DragonCompanion-v2.1.1-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.1/DragonCompanion-v2.1.1-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
-2. 在旧版托盘菜单选 **退出桌宠**，试飞窗口也要退出。新版本放到新文件夹，避免混用两版 Qt 和动画库。2.1.1 直接使用 2.1.0 的偏好，昵称、位置、外观、书签和声音设置都会保留。2.0 的设置单独保存。旧目录可以留作回退。
+1. 下载 [DragonCompanion-v2.1.2-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.2/DragonCompanion-v2.1.2-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
+2. 在旧版托盘菜单选 **退出桌宠**，试飞窗口也要退出。新版本放到新文件夹，避免混用两版 Qt 和动画库。2.1.2 直接使用 2.1.0 的偏好，昵称、位置、外观、书签和声音设置都会保留。2.0 的设置单独保存。旧目录可以留作回退。
 3. 双击 `DragonCompanion.exe`。无历史位置时通常出现在桌面右下角，重新打开会唤回已运行的窗口。右键 **大小和偏好 → 回到屏幕右下角** 可重置位置。
 4. 旧快捷方式仍指向原路径。在新目录的 PowerShell 运行所需的安装命令即可更新快捷方式。开机启动监视器在下次登录时用新路径启动。手动打开桌宠不依赖监视器。
 
@@ -18,7 +18,7 @@
 
 开机启动会在当前账户的启动文件夹创建快捷方式。监视器约每 2.5 秒检查一次可见的 ChatGPT 或 Codex 窗口，检测到从无到有才会拉起桌宠。主动退出桌宠后不会立即重开。用 `.\DragonCompanion.exe --remove-startup` 移除下次登录的启动项。已在运行的监视器可在注销时结束。
 
-如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v2.1.1-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.1/SHA256SUMS.txt) 比较。
+如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v2.1.2-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.2/SHA256SUMS.txt) 比较。
 
 ## 给她改名
 

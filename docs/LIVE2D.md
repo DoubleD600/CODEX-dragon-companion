@@ -1,11 +1,11 @@
-# 龙龙 2.1.1 · 模型手册
+# 龙龙 2.1.2 · 模型手册
 
 把 `ParamTurn` 从 0 慢慢推到 360。先看远侧那只眼睛怎样藏到刘海后面，再看鬓边的花结如何绕过耳朵。最后，在侧脸的位置试一下 `Empty`。两滴口水应该只剩近侧的一滴。
 
 ## 打开模型
 
 - **桌宠内**　右键选择「龙龙的外观 → 龙龙 · Live2D」。按住 Shift 在身体上左右拖动，或选「陪我一会儿 → 向左转一圈 / 向右转一圈」。普通拖动仍然移动桌宠。名字改过之后菜单会跟着改名。
-- **独立模型**　解压 `Longlong-v2.1.1-Cubism.zip` 的整个目录，在兼容的播放器中打开 `Longlong/Longlong.model3.json`。将动作、表情和两张纹理保留在各自的子目录。动作组 `Turn` 从 0° 走到 360°，`Reverse` 反着走，`Quota` 用放空脸转一圈。如果播放器只映射标准头部参数，需要单独绑定 `ParamTurn`。
+- **独立模型**　解压 `Longlong-v2.1.2-Cubism.zip` 的整个目录，在兼容的播放器中打开 `Longlong/Longlong.model3.json`。将动作、表情和两张纹理保留在各自的子目录。动作组 `Turn` 从 0° 走到 360°，`Reverse` 反着走，`Quota` 用放空脸转一圈。如果播放器只映射标准头部参数，需要单独绑定 `ParamTurn`。
 - **开发目录**　源码中的入口在 `src/dragon_companion/assets/models/Longlong`。Windows 便携版中的模型位于 `_internal/dragon_companion/assets/models/Longlong`。
 - **可编辑内容**　模型包交付 Cubism 运行数据 `.moc3`，另有生成这些文件的源代码，见源码包 `author/`。不含 Cubism Editor 的 `.cmo3` 工程、分层 PSD 或编辑器。要修改网格和角度，请在源码副本中改动后重新导出。参阅 [Cubism 文件类型](https://docs.live2d.com/zh-CHS/cubism-editor-manual/file-type-and-extension/)。
 

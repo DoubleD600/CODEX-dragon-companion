@@ -1,4 +1,4 @@
-# 龙龙 2.1.1 验证记录
+# 龙龙 2.1.2 验证记录
 
 [桌宠与模型](README.md) · [模型复验方法](docs/LIVE2D.md) · [上一版记录](https://github.com/DoubleD600/CODEX-dragon-companion/blob/e0b2558ee54e94f9f4cb29513769ed5c43a11280/VALIDATION.md)
 

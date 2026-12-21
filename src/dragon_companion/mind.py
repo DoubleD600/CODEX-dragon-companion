@@ -378,6 +378,13 @@ class Mind:
         self.play(scene if scene in WORK else "read", now, "report", text=f"「{subject}」{detail}",
                   target=t.id, reply="open", seconds=7)
 
+    def spin_reaction(self, distance, now):
+        """The player's gesture can interrupt small talk, never a task alert."""
+        if (distance < 357 or self.manual_nap or self.focus_until > now or self.queue
+                or (self.action.until > now and self.action.priority >= 2)):
+            return None
+        return "spinout" if distance >= 717 else "lap"
+
     def touch(self, zone, now):
         earlier = now - self.last_touch
         self.combo = self.combo + 1 if earlier < 0.85 and zone == self.last_zone else 1
