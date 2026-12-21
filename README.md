@@ -8,7 +8,7 @@
 
 **[下载 Windows x64 便携版](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-windows-x64.zip)**　·　[44 秒演示视频](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1.mp4)　·　[独立 Live2D 模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-v2.1.0-Cubism.zip)　·　[2.1 更新报告](RELEASE_NOTES.md)
 
-**下载 macOS 桌宠**　·　[Apple 芯片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-macOS-arm64.dmg)　·　[Intel](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-macOS-x86_64.dmg)　·　[安装与首次打开](docs/MACOS.md)
+**macOS 桌宠部署➡️**　·　[Apple 芯片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-macOS-arm64.dmg)　·　[Intel](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/DragonCompanion-v2.1.0-macOS-x86_64.dmg)　·　[安装与首次打开](docs/MACOS.md)
 
 **[下载 Codex 智能伙伴包](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v2.1.0/Longlong-2.1-Codex.zip)**　·　[看动作与安装教程](https://github.com/DoubleD600/CODEX-dragon-companion#codex-智能伙伴)
 
