@@ -49,12 +49,8 @@ class PublicTests(unittest.TestCase):
         entries = (ROOT / manifest).read_text(encoding="ascii").splitlines()
         version = PACK["VERSION"]
         images = [f"DragonCompanion-v{version}-macOS-{arch}.dmg" for arch in ("arm64", "x86_64")]
-        # The Mac runners create these images after the source tests run.
-        # The publish step separately requires the exact current tag.
-        self.assertEqual(len(entries),2)
-        first,second = [row.split()[1] for row in entries]
-        self.assertRegex(first,r"^DragonCompanion-v[0-9]+\.[0-9]+\.[0-9]+-macOS-arm64\.dmg$")
-        self.assertEqual(second,first.replace("-arm64.","-x86_64."))
+        self.assertEqual([row.split()[1] for row in entries], images)
+        NOTES["check_mac_manifest"]()
         for row in entries:
             self.assertRegex(row, r"^[a-f0-9]{64}  DragonCompanion-")
         for page in ("README.md", "RELEASE_NOTES.md"):
