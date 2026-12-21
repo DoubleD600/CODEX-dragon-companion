@@ -14,7 +14,14 @@ def read_prefs(path):
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return {}
-        prefs = {k: data[k] for k in ("sound", "tts", "reduced_motion", "dock", "friend") if isinstance(data.get(k), bool)}
+        prefs = {k: data[k] for k in ("sound", "tts", "reduced_motion", "dock", "friend",
+                                      "chat_ai", "dragon_mode", "scene_ai", "tab_complete")
+                 if isinstance(data.get(k), bool)}
+        for key in ("water_minutes", "move_minutes"):
+            if type(data.get(key)) is int and 0 <= data[key] <= 240:
+                prefs[key] = data[key]
+        if data.get("dock_hint") in ("side", "bottom"):
+            prefs["dock_hint"] = data["dock_hint"]
         if "pet_name" in data:
             try:
                 prefs["pet_name"] = nickname(data["pet_name"])

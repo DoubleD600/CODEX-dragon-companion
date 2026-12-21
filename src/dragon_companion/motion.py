@@ -4,6 +4,7 @@ from math import exp, sin, cos, pi
 from random import Random
 
 from .quota import EMPTY_POSES
+from .playtime import LEDGE, bite, ease, flight
 
 
 def clamp(value, lo, hi):
@@ -123,6 +124,54 @@ def goal(pose, t, age, gaze, pressed=0, swing=0, reduced=False):
         q.tail = 11 * sin(t * 6)
         q.wing = 7 * sin(t * 6)
         q.lift += 3.1 * cos(5 * age)
+    elif pose in LEDGE:
+        facing = 1 if pose == "ledge_left" else -1 if pose=="ledge_right" else 0
+        q.head, q.gaze_x = -8*facing + 2*roll, .83*facing + .32*sin(1.8*t)
+        q.gaze_y, q.tail = -.4 + .33*roll, 12*beat
+        q.lift = 0
+        if pose=="ledge_sleep":
+            q.head, q.nod, q.wing = -10, 7+2*breath, 14
+        if pose=="ledge_up":
+            q.wing, q.head = -10, 9*sin(t*3)
+    elif pose in ("huff","hot"):
+        hot = pose=="hot"
+        q.head = (-9 if hot else 7) + sin(age*29)*6*exp(-age*1.35)
+        q.body = 2.4*cos(age*9)
+        q.sway = (3 if hot else 1.2)*sin(age*21)*exp(-age*.8)
+        q.gaze_x, q.gaze_y = (-.24 if hot else .84), -.44
+        q.kick = (18 if hot else 11)*sin(age*11)
+        q.tail, q.wing = 17*sin(t*7.6), (-15 if hot else -5) + 6*sin(age*9)
+        q.lift = (5 if hot else 2)*abs(sin(age*8))*exp(-age*.85)
+    elif pose == "sip":
+        sip = ease((age-.35)/.7)*(1-ease((age-3)/.65))
+        q.head, q.nod = 5-8*sip, 3-6*sip+1.3*sin(age*9)
+        q.gaze_y, q.tail = .74, 8*sin(3.8*t)
+    elif pose == "steps":
+        q.sway, q.body, q.head = 8*sin(5*t), -4*sin(5*t), 5*sin(5*t-.55)
+        q.kick, q.wing = 21*sin(t*5), 12*cos(10*t)
+        q.lift = 5*abs(sin(t*5))
+    elif pose == "angling":
+        q.head, q.gaze_y, q.gaze_x = 6+2*roll, .8, .95
+        q.nod, q.tail = 3+1.5*sin(t*2), 6*sin(t*3)
+        if bite(age):
+            q.wing, q.tail, q.lift = 11*sin(11*t), 17*sin(7*t), 2.6*abs(sin(6*t))
+    elif pose == "airmail":
+        x,y,_ = flight(age)
+        q.head, q.gaze_x, q.gaze_y = x*.09, x/117, clamp((y-120)/76,-1,1)
+        q.wing, q.tail = -7+7*cos(t*3), x*.1
+    elif pose == "soap":
+        q.head, q.gaze_x = 6*sin(t*2), .8
+        q.gaze_y, q.nod = .4*sin(2*t), 2.5*cos(2*t)
+    elif pose == "sneeze":
+        buildup = ease(age/1.12)
+        puff = sin(pi*clamp((age-1.15)/.53,0,1))
+        q.nod = -8*buildup*(1-ease((age-1.1)/.24))+10*puff
+        q.head, q.tail = sin(age*17)*(1.2+6*puff), 18*puff
+        q.lift, q.wing = 10*puff, 20*puff
+    elif pose in ("catch","sock","mail","pop","cool"):
+        q.head, q.gaze_y, q.tail = 8*sin(t*2.5), .65, 12*beat
+        q.lift += 9*jump
+        q.wing = 11*sin(6*t)
     elif pose == "gift":
         q.gaze_y = .68 * max(0, 1 - age * .7)
         q.head = 4 * sin(t * 2)

@@ -14,7 +14,7 @@ def paint(p, pose, t, age, q):
             k = (t * .61 + .27 * i) % 1
             x = (-1 if i % 2 else 1) * (70 + 18 * k + 6 * sin(4 * t + i))
             heart(p, x, 110 - 83 * k, (8 + i) * sin(k * pi), "#ff88ae" if i < 2 else "#c293fa")
-    elif pose in ("done", "proud", "wake", "draw", "wing", "stretch"):
+    elif pose in ("done", "proud", "wake", "draw", "wing", "stretch", "catch", "mail"):
         for i in range(10):
             k = (t * .74 + i * .17) % 1
             x = (-1 if i % 2 else 1) * (72 + 12 * cos(i) + 36 * k)
@@ -25,7 +25,7 @@ def paint(p, pose, t, age, q):
         for i in range(4):
             a = 4.7 * t + i * pi / 2
             star(p, 68 * cos(a), 37 + 13 * sin(a), 9, "#ffdf72", 5, t, ink("#ac7f60", 1.35))
-    elif pose in ("sleep", "yawn"):
+    elif pose in ("sleep", "yawn", "ledge_sleep"):
         for i in range(3):
             k = (t * .32 + .333 * i) % 1
             p.save()

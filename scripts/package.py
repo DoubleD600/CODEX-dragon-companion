@@ -17,6 +17,7 @@ VERSION = runpy.run_path(str(SRC / "__init__.py"))["__version__"]
 DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
         "RELEASE_NOTES.md", "config.example.json", "VALIDATION.md",
         "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md", "docs/MACOS.md",
+        "docs/media/whisper.webp", "docs/media/playtime.webp",
         "docs/media/live2d.webp", "docs/media/angles.png", "docs/media/expressions.png",
         "docs/media/mission.png", "docs/media/quota.webp", "docs/media/nickname.png",
         "docs/media/codex-pet.webp", "docs/media/chimes.wav", "docs/media/parcel.png",
@@ -37,7 +38,7 @@ def source_files():
     files = [ROOT / name for name in DOCS + CODE]
     files += sorted(SRC.glob("*.py")) + [SRC / name for name in ("puppet.c", "stage.c", "voice.c")]
     files += [p for p in tree(SRC / "assets") if not p.is_relative_to(MODEL.parent) and p.suffix.lower() in
-              (".png", ".ico", ".webp", ".md", ".txt", ".ttf")]
+              (".png", ".ico", ".svg", ".webp", ".md", ".txt", ".ttf")]
     files += model_files()
     files += sorted((ROOT / "author").glob("*.py"))
     files += sorted((ROOT / "author/moc3").glob("*.py"))
@@ -76,7 +77,7 @@ def standalone_model():
 
 def check_public_path(path):
     name = path.name.lower()
-    if (name in {"config.json", "companion.json", ".env", "auth.json"} or
+    if (name in {"config.json", "companion.json", ".env", "auth.json", "registrations.dat", "conversation.dat", "dragon-chat.json"} or
             name.endswith((".pet.json", ".sqlite", ".sqlite-wal", ".sqlite-shm",
                            ".db", ".jsonl", ".log", ".pem", ".lock")) or
             (name == "snapshot.json" and path.as_posix() != "examples/snapshot.json")):
@@ -109,6 +110,20 @@ def checksum(output):
     return h.hexdigest() + "  " + output.name
 
 
+def chat_notices(folder):
+    from importlib.metadata import distribution
+    folder.mkdir(parents=True, exist_ok=True)
+    for package in ("PyJWT", "cryptography", "cffi", "pycparser"):
+        dist = distribution(package)
+        texts = [path.read_text(encoding="utf-8") for path in dist.files
+                 if ".dist-info/" in path.as_posix() and path.name.startswith("LICENSE")]
+        if not texts:
+            raise ValueError("Missing license for " + package)
+        source = f"https://pypi.org/project/{package}/{dist.version}/"
+        notice = f"{package} {dist.version}\n{source}\n\n" + "\n".join(texts)
+        (folder / (package + "-LICENSE.txt")).write_text(notice, encoding="utf-8")
+
+
 def package():
     report = ROOT / "build" / "frozen-self-test.json"
     report.parent.mkdir(parents=True, exist_ok=True)
@@ -117,7 +132,7 @@ def package():
     result = json.loads(report.read_text(encoding="utf-8"))
     if not result.get("ok") or result.get("version") != VERSION:
         raise ValueError("Frozen image check failed")
-    for key in ("offline_preview", "rename", "suspend_resume"):
+    for key in ("offline_preview", "rename", "suspend_resume", "chat_assets", "chat_bubble"):
         if not result.get(key):
             raise ValueError("Incomplete self-test: " + key)
     if result.get("sheet_sha256") != hashlib.sha256((SRC / "assets/longlong/turnaround.png").read_bytes()).hexdigest():
@@ -135,6 +150,7 @@ def package():
         (PET / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, PET / name)
     shutil.copytree(ROOT / "third_party", PET / "THIRD_PARTY_LICENSES", dirs_exist_ok=True)
+    chat_notices(PET / "THIRD_PARTY_LICENSES")
     shutil.copy2(ROOT / "Preview-Longlong.cmd", PET / "Preview-Longlong.cmd")
     for lib,src in (("PurismCore","vendor/purism"),("Moc3Builder","author/moc3")):
         shutil.copy2(ROOT / src / "LICENSE", PET / "THIRD_PARTY_LICENSES" / (lib + "-LICENSE.txt"))

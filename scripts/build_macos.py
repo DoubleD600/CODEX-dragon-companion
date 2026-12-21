@@ -15,7 +15,7 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-from package import ROOT, DIST, SRC, MODEL, VERSION, check_public_path
+from package import ROOT, DIST, SRC, MODEL, VERSION, check_public_path, chat_notices
 
 
 APP = "龙龙.app"
@@ -86,7 +86,7 @@ def smoke(exe, work, backend):
     data = json.loads(report.read_text(encoding="utf8"))
     print(backend, json.dumps(data, sort_keys=True), flush=True)
     result.check_returncode()
-    if not all(data.get(k) for k in ("ok", "native", "rename", "suspend_resume", "offline_preview")):
+    if not all(data.get(k) for k in ("ok", "native", "rename", "suspend_resume", "offline_preview", "chat_assets", "chat_bubble")):
         raise ValueError("Incomplete application checks")
     if data["platform"] != backend or data["version"] != VERSION or data["distinct_frames"] < 30 or data["meshes"] < 72:
         raise ValueError("Wrong platform, version or incomplete motion")
@@ -104,6 +104,7 @@ def stage_volume(folder):
     shutil.copy2(ROOT / "docs/MACOS.md", folder / "安装与使用.txt")
     licenses = folder / "Licenses"
     licenses.mkdir()
+    chat_notices(licenses)
     ca_version = version("certifi")
     (licenses / "certifi.txt").write_text(
         f"certifi {ca_version} / Mozilla CA roots (unmodified)\n"

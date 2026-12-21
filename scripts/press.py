@@ -1,4 +1,4 @@
-"""Produce the 2.1 public panel and action strip from fictional inputs only."""
+"""Produce the public panel and action strip from fictional inputs only."""
 import argparse
 from math import pi, sin
 

@@ -10,6 +10,9 @@ ART = Path(__file__).parent / "assets"
 SKINS = {"live2d": "龙龙 · Live2D", "longlong": "龙龙 · 原画",
          "crosspet": "CrossPet · 白龙动作集", "classic": "初版 · 白发龙娘"}
 POSES = {
+    "huff":"annoyed", "hot":"redhot", "cool":"coaxed", "sneeze":"surprised", "catch":"happy",
+    "angling":"listening", "soap":"puffed", "steps":"stretch", "sip":"greet_afternoon",
+    "ledge_sleep":"sleeping", "ledge_up":"idle-2", "airmail":"roll_call",
     "idle": "idle", "read": "reading", "write": "writing", "run": "running", "test": "running",
     "think": "thinking", "ask": "asking", "search": "searching", "delegate": "delegating",
     "draw": "drawing", "compact": "compact", "oops": "oops", "done": "happy", "proud": "proud",

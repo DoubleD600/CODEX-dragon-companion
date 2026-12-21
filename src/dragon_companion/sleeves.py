@@ -5,6 +5,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPainterPathStroker
 
 from .face import ink, oval
+from .playtime import EXTRA, grips
 from .motion import clamp, share_point, snack_pose
 
 UNIT = 224 / 1136
@@ -118,6 +119,8 @@ def prepare(front):
 
 def target(pose, side, t, age):
     """Hand positions use the same local anchors as the book, snack and cup."""
+    if pose in EXTRA:
+        return grips(pose,side,t,age)
     a = sin(t * 4 + side)
     if pose in ("wave", "wink", "delegate", "wake") and side > 0:
         return 47 + 4*cos(t*8), 146 + 7*sin(t*8)

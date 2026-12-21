@@ -14,6 +14,43 @@ from .surface import DEPLETED, SHEET, FORMAT
 from .cubism import FOLDER
 
 
+def check_bubble(app, window):
+    """Exercise packaged child widgets without requesting access or reading a profile."""
+    from tempfile import TemporaryDirectory
+    from .chat import Chat
+    from .openai_api import PLAN
+
+    with TemporaryDirectory() as temp:
+        window.preview = False
+        window.chat = c = Chat(window, Path(temp))
+        try:
+            window.mind.dismiss(window.clock())
+            c.open()
+            b = c.bubble
+            if b.mode != "login" or b.isWindow() or b.login.icon().isNull():
+                raise ValueError("Embedded sign-in control unavailable")
+            c.accounts.data.update(active="offline", accounts={"offline": dict(
+                client_id="offline", signed=True, subject="test", scopes=[PLAN], access_token="sample")})
+            c.catalog = [("test", "演示")]
+            c.options.update(chat_ai=True, scene_ai=False)
+            c.refresh()
+            b.edit.setPlainText("纸飞机呢？")
+            app.processEvents()
+            if not b.edit.isVisible() or not b.send.isEnabled() or b.body.geometry().intersects(b.edit.geometry()):
+                raise ValueError("Composer unavailable")
+            c.question = b.edit.toPlainText()
+            c.present_answer("接住啦！", "wink", "offline")
+            c.refresh()
+            app.processEvents()
+            if (b.mode != "answer" or b.edit.isVisible() or not b.reply_button.isVisible()
+                    or b.plain != "接住啦！" or b.grab().isNull() or c.accounts.path.exists()):
+                raise ValueError("Bubble unavailable")
+        finally:
+            c.stop()
+            c.options.update(chat_ai=False, scene_ai=True)
+            window.preview = True
+
+
 def check_window(app):
     """Exercise the frozen Qt entry points with no prefs or real provider."""
     from .desktop import DesktopAdapter
@@ -49,6 +86,7 @@ def check_window(app):
         window.show_pet()
         if not (window.timer.isActive() and window.refresh_timer.isActive()):
             raise ValueError("Preview did not resume")
+        check_bubble(app, window)
     finally:
         window.quitting = True
         window.tray.hide()
@@ -100,6 +138,14 @@ def verify(report: Path) -> int:
         result["distinct_frames"] = len(set(frames))
         check_window(app)
         result["offline_preview"] = result["rename"] = result["suspend_resume"] = True
+        # Check frozen optional dependencies without opening a user profile or a network connection.
+        import jwt
+        from .chat_bubble import sign_in_icon
+        from .personality import prompt
+        role, _ = prompt(True, scene="catch")
+        if not jwt.algorithms.has_crypto or sign_in_icon(ART).isNull() or "小泡" not in role:
+            raise ValueError("Missing chat dependencies")
+        result["chat_assets"] = result["chat_bubble"] = True
         for suffix, pattern in (("webp", "crosspet/*.webp"), ("legacy", "*/*.png")):
             files = [v for v in ART.glob(pattern) if v not in (SHEET, DEPLETED)]
             result[suffix] = sum(not QImage(str(v)).isNull() for v in files)

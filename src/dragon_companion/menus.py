@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QMenu
 
 from .skins import SKINS, COSTUMES
 from .identity import ask_name, menu_text
+from .breaks import NAMES
 
 STYLE = """
 QMenu {background:#fffdff; color:#423451; border:1px solid #ded5ef; border-radius:13px; padding:6px;}
@@ -54,6 +55,30 @@ def popup_focus(w, task, where=None):
     w.focus_menu.popup(where or QCursor.pos())
 
 
+def choose_interval(w, kind):
+    from PySide6.QtWidgets import QInputDialog
+    value, ok = QInputDialog.getInt(w, "提醒间隔", NAMES[kind] + "，每隔多少分钟提醒？",
+                                    w.breaks.minutes[kind] or 45, 1, 240)
+    if ok:
+        w.set_break(kind, value)
+
+
+def fill_breaks(w, menu):
+    for kind, title in NAMES.items():
+        current = w.breaks.minutes[kind]
+        state = f"{current} 分钟" if current else "关闭"
+        sub = menu.addMenu(title + "  ·  " + state)
+        for n in sorted({0, 30, 45, 60, 90, 120, current}):
+            item(sub, f"每 {n} 分钟" if n else "关闭",
+                 lambda key=kind, n=n: w.set_break(key, n), n == current)
+        item(sub, "自定义间隔…", lambda key=kind: choose_interval(w, key))
+        sub.addSeparator()
+        item(sub, "现在提醒一次", lambda key=kind: w.remind(key, sample=True))
+        if current:
+            item(sub, "刚喝过了" if kind == "water" else "刚活动过了",
+                 lambda key=kind: w.break_answer(key, False))
+
+
 def main_menu(w, tray=False):
     menu = base_menu(w)
 
@@ -63,6 +88,8 @@ def main_menu(w, tray=False):
         name = menu_text(w.pet_name)
         if tray:
             item(menu, f"叫{name}出来", w.show_pet)
+        if not w.preview:
+            item(menu, f"和{name}聊天…" + ("  ·  AI" if w.chat_options["chat_ai"] else ""), w.open_chat)
         item(menu, "跟到哪儿了？", lambda: w.act("report"))
         item(menu, "会话与额度", lambda: w.open_panel(True))
         follow = menu.addMenu("跟进范围")
@@ -87,6 +114,13 @@ def main_menu(w, tray=False):
         fun.addSeparator()
         item(fun, "停止额度小剧场" if w.theater and w.program[0]=="drool" else "额度耗尽小剧场", w.quota_preview)
         item(fun, "停止动作预览" if w.theater and w.program[0]=="wave" else "动作预览  ·  轮播", w.toggle_showcase)
+        if not w.preview:
+            break_menu = menu.addMenu("喝水与久坐提醒")
+            fill_breaks(w, break_menu)
+        games = fun.addMenu("桌角小剧场")
+        for code, label in (("angling", "在任务栏钓鱼"), ("airmail", "放飞纸飞机"), ("soap", "吹泡泡"),
+                            ("sneeze", "呆毛沾到花粉了"), ("tease", "逗她生气")):
+            item(games, label, lambda code=code: w.act(code))
         item(menu, "改名字…", lambda: ask_name(w))
         art = menu.addMenu(f"{name}的外观")
         for skin, label in SKINS.items():
@@ -114,7 +148,7 @@ def main_menu(w, tray=False):
             item(prefs, "轻提示音", lambda: w.toggle("sound"), w.sound)
             item(prefs, "本机朗读台词", lambda: w.toggle("tts"), w.tts)
         item(prefs, "减少动态效果", lambda: w.toggle("reduced"), w.reduced)
-        item(prefs, "拖到边缘时探头", lambda: w.toggle("dock"), w.dock)
+        item(prefs, "贴边探头  ·  左、右、下", lambda: w.toggle("dock"), w.dock)
         item(prefs, "回到屏幕下方" if w.preview else "回到屏幕右下角", w.reset_position)
         if w.preview:
             item(menu, "重播棉花糖号试飞", w.replay)

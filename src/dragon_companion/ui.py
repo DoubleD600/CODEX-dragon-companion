@@ -12,8 +12,10 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon, QToolT
 
 from . import menus
 from .audio import Audio
+from .breaks import Breaks, idle_seconds
 from .identity import nickname
 from .layout import arrange
+from .ledge import Perch, BOTTOM, side_for, draw_grip
 from .mind import Mind
 from .models import Snapshot
 from .motion import clamp
@@ -95,16 +97,23 @@ class PetWindow(QWidget):
         self.actions = []
         self.press_point = self.drag_anchor = self.resize_origin = self.press_zone = None
         self.dragging = self.held = self.rubbed = False
-        self.direction = self.speed = self.dock_offset = self.rub_dist = 0
+        self.direction = self.speed = self.rub_dist = 0
+        self.perch = Perch()
         self.flips = deque(maxlen=8)
         self.quitting = self.busy = False
         self.paused = False
         self.static_state = None
         self.prev_tick = self.now = time.monotonic()
+        self.breaks = Breaks(self.now, prefs)
+        self.dock_hint = prefs.get("dock_hint", "side")
+        self.break_timer = QTimer(self)
+        self.break_timer.setInterval(10000)
+        self.break_timer.timeout.connect(self.check_breaks)
         self.last_look = self.last_tick_pose = None
         self.frame_time = None  # deterministic offscreen renderer / tests
         self.mind = Mind(settings, self.now)
         self.mind.pet_name = self.pet_name
+        self.mind.reduced = self.reduced
         self.mind.level = prefs.get("chatter", settings.chatter)
         if "scope" in prefs:
             self.mind.focus(prefs["scope"], prefs["key"], self.now, False)
@@ -127,6 +136,11 @@ class PetWindow(QWidget):
         self.layout_key = None
         from .update_ui import UpdateController
         self.updates = UpdateController(self)
+        self.chat = None
+        self.chat_options = {k: prefs.get(k, default) for k, default in
+                             (("chat_ai", False), ("dragon_mode", True), ("scene_ai", True), ("tab_complete", True))}
+        if not self.preview and self.chat_options["chat_ai"]:
+            self.prepare_chat()
         self.menu = menus.main_menu(self)
         self.focus_menu = menus.base_menu(self)
         self.tray_menu = menus.main_menu(self, True)
@@ -161,7 +175,22 @@ class PetWindow(QWidget):
                    pet_name=self.pet_name, tts=self.tts,
                    chatter=self.mind.level, x=self.anchor.x(), y=self.anchor.y(), scope=self.mind.scope,
                    key=self.mind.key, dock=self.dock, skin=self.rig.skin,
-                   friend=self.rig.friend, costume=self.rig.costume))
+                   friend=self.rig.friend, costume=self.rig.costume,
+                   dock_hint=self.dock_hint, **self.breaks.save(), **self.chat_options))
+
+    def prepare_chat(self):
+        if not self.preview and self.chat is None:
+            from .chat import Chat
+            self.chat = Chat(self)
+
+    def open_chat(self):
+        if not self.preview:
+            self.prepare_chat()
+            self.chat.open()
+
+    def close_chat(self):
+        if self.mind.in_chat:
+            self.chat.bubble.fold()
 
     def safe(self, action):
         try:
@@ -184,6 +213,8 @@ class PetWindow(QWidget):
         self.mind.rename(value)
         self.pet_name = value
         self.apply_name()
+        if self.chat:
+            self.chat.refresh()
         self.mind.play("wave", self.clock(), "rename", priority=3,
                        text=f"「{value}」报到！小泡，帮我换个名牌。", reply="pat")
         self.save()
@@ -218,7 +249,7 @@ class PetWindow(QWidget):
 
     def reset_position(self):
         self.anchor = self.default_position()
-        self.dock_offset = 0
+        self.perch.clear()
         self.show_pet()
         self.save()
 
@@ -227,7 +258,7 @@ class PetWindow(QWidget):
             self.show_pet()
 
     def show_pet(self):
-        self.dock_offset = 0
+        self.perch.clear()
         self.mind.last_touch = self.clock()
         self.ensure_geometry()
         self.showNormal()
@@ -240,8 +271,11 @@ class PetWindow(QWidget):
         if not self.updates.allow_exit():
             return
         self.quitting = True
+        if self.chat:
+            self.chat.stop()
         self.timer.stop()
         self.refresh_timer.stop()
+        self.break_timer.stop()
         self.tray.hide()
         self.audio.stop(wait=True)
         self.save()
@@ -256,10 +290,13 @@ class PetWindow(QWidget):
             event.ignore()
 
     def hideEvent(self, event):
+        if getattr(self, "chat", None):
+            self.chat.suspend()
         if hasattr(self, "refresh_timer"):
             self.paused = True
             self.timer.stop()
             self.refresh_timer.stop()
+            self.break_timer.stop()
             self.static_state = None
         if hasattr(self,"audio"):
             self.audio.stop()
@@ -269,6 +306,9 @@ class PetWindow(QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
+        if hasattr(self, "breaks") and not self.preview and any(self.breaks.minutes.values()):
+            self.breaks.resume(self.clock())
+            self.break_timer.start()
         if getattr(self, "paused", False) and not self.quitting:
             self.paused = False
             self.prev_tick = self.clock()
@@ -290,7 +330,8 @@ class PetWindow(QWidget):
     def ensure_geometry(self):
         screen = QApplication.screenAt(self.anchor) or QApplication.primaryScreen()
         space = screen.availableGeometry()
-        state = (self.zoom, self.hovered or self.expanded, self.expanded, self.speaking())
+        size = self.chat.bubble.preferred() if self.mind.in_chat else None
+        state = (self.zoom, self.hovered or self.expanded, self.expanded, self.speaking(), size)
         key = (space, self.anchor.toTuple(), state)
         if key == self.layout_key and self.geometry() == self.box.bounds:
             return
@@ -301,6 +342,10 @@ class PetWindow(QWidget):
         if self.geometry() != self.box.bounds:
             self.setGeometry(self.box.bounds)
             self.actions = []
+        if size:
+            rect = self.box.bubble
+            self.chat.bubble.place(QRectF(rect.topLeft()*self.scale, rect.size()*self.scale).toRect(),
+                                   self.box.above, self.box.stage.center().x()*self.scale)
 
     def refresh(self):
         if self.busy or self.quitting:
@@ -320,6 +365,7 @@ class PetWindow(QWidget):
             self.update()
 
     def set_focus(self, scope, key):
+        self.close_chat()
         self.stop_showcase()
         self.mind.focus(scope, key, self.clock())
         if hasattr(self.provider, "set_focus"):
@@ -336,6 +382,7 @@ class PetWindow(QWidget):
         self.show_pet()
 
     def start_focus(self, minutes):
+        self.close_chat()
         self.stop_showcase()
         if minutes:
             self.audio.stop()
@@ -344,8 +391,47 @@ class PetWindow(QWidget):
         self.mind.play("wink", now, "timer" if minutes else "break")
         self.show_pet()
 
+    def set_break(self, kind, minutes):
+        self.breaks.configure(kind, minutes)
+        self.breaks.resume(self.clock())
+        if not self.preview and self.isVisible() and any(self.breaks.minutes.values()):
+            self.break_timer.start()
+        else:
+            self.break_timer.stop()
+        self.save()
+
+    def check_breaks(self):
+        if self.preview or self.paused or self.quitting:
+            return
+        m, now = self.mind, self.clock()
+        blocked = (self.theater or m.in_chat or m.manual_nap or m.quiet(now) or m.queue or
+                   self.press_point is not None or self.scrub is not None or self.expanded
+                   or (now < m.action.until and (m.action.priority > 0 or bool(m.action.text))))
+        kind = self.breaks.tick(now, idle_seconds(), bool(blocked))
+        if kind:
+            self.remind(kind)
+
+    def remind(self, kind, sample=False):
+        if sample:
+            self.close_chat()
+            self.stop_showcase()
+            self.show_pet()
+        now = self.clock()
+        self.mind.play("sip" if kind == "water" else "steps", now, kind, seconds=15,
+                       priority=3 if sample else 2, reply="snooze" if self.breaks.minutes[kind] else "",
+                       target=kind)
+        self.update()
+
+    def break_answer(self, kind, later):
+        self.breaks.reset(kind, later)
+        self.mind.play("wink" if later else "proud", self.clock(),
+                       "snoozed" if later and self.breaks.minutes[kind] else "thanks", seconds=3.5)
+        self.update()
+
     def toggle(self, key):
         setattr(self, key, not getattr(self, key))
+        if key == "reduced":
+            self.mind.reduced = self.reduced
         if key == "sound" and self.sound:
             self.audio.effect("cloud")
         if key == "tts":
@@ -393,6 +479,7 @@ class PetWindow(QWidget):
             self.save()
 
     def open_panel(self, visible):
+        self.close_chat()
         self.expanded = visible
         self.hovered = True
         self.leave_at = None
@@ -416,6 +503,7 @@ class PetWindow(QWidget):
                        reply="next", priority=4)
 
     def toggle_showcase(self, quota=False):
+        self.close_chat()
         program = QUOTA_SHOW if quota else SHOWCASE
         stop = self.theater and self.program is program
         self.stop_showcase()
@@ -430,12 +518,15 @@ class PetWindow(QWidget):
         self.toggle_showcase(True)
 
     def act(self, cmd):
+        self.close_chat()
         self.stop_showcase()
         if not self.isVisible():
             self.show_pet()
         self.rig.manual = None
         if self.rig.live and cmd in ("turn","reverse","back"):
             # Replaying a gesture restarts the choreography, never the joints.
+            self.rig.motion.pose = ""
+        if cmd in ("angling","airmail","soap","sneeze","huff","hot"):
             self.rig.motion.pose = ""
         self.mind.touch(cmd, self.clock())
         if self.sound:
@@ -451,7 +542,14 @@ class PetWindow(QWidget):
             self.safe(lambda: self.desktop.open_task(data))
         elif cmd == "reply":
             action, target = data
-            if action == "open" and target:
+            if action in ("snooze", "tended") and target in self.breaks.minutes:
+                self.break_answer(target, action == "snooze")
+            elif action == "manage" and not self.preview:
+                from .openai_api import USAGE
+                self.safe(lambda: self.desktop.open_url(USAGE))
+            elif action == "chat":
+                self.open_chat()
+            elif action == "open" and target:
                 self.handle("open", target)
                 self.mind.dismiss(self.clock())
             elif action == "next" and self.theater:
@@ -463,6 +561,8 @@ class PetWindow(QWidget):
                 self.act(action)
         elif cmd == "update":
             self.updates.open()
+        elif cmd == "chat":
+            self.open_chat()
         elif cmd == "menu":
             self.menu.popup(QCursor.pos())
         elif cmd == "panel":
@@ -499,7 +599,7 @@ class PetWindow(QWidget):
     def current_state(self):
         if self.dragging:
             return "flop" if self.mind.quota.empty else "lift"
-        return self.mind.pose(self.clock())
+        return self.perch.pose or self.mind.pose(self.clock())
 
     def tick(self):
         if self.quitting:
@@ -536,7 +636,7 @@ class PetWindow(QWidget):
         if self.last_tick_pose is not self.mind.action:
             self.last_tick_pose = self.mind.action
             if self.tts:
-                if self.speaking() and not self.mind.focus_until:
+                if self.speaking() and not self.mind.focus_until and not self.mind.in_chat:
                     self.audio.announce(self.mind.action)
                 else:
                     self.audio.stop()
@@ -548,6 +648,8 @@ class PetWindow(QWidget):
                       (self.expanded and self.box.panel.adjusted(-14, -12, 14, 12).contains(self.pointer)) or
                       (self.speaking() and self.box.bubble.contains(self.pointer)))
         inside = (self.on_sprite or on_control or self.press_point is not None or self.resize_origin or menu_open)
+        if self.mind.in_chat:
+            inside = True
         if inside:
             self.leave_at = None
             self.enters = self.enters or now
@@ -561,23 +663,26 @@ class PetWindow(QWidget):
         if self.dragging:
             self.speed *= exp(-delta * 6)
         self.ensure_geometry()
-        # A sleeping or parked pet peeks back out when the cursor approaches.
-        edge = self.box.edge
-        parked = (self.dock and edge and not self.updates.pending and not self.mind.quota.empty and not self.reduced and not inside and not self.hovered
-                  and not self.mind.busy and not self.speaking() and now - self.mind.last_touch > 10)
-        if parked:
-            near_edge = self.box.stage.adjusted(-18, -15, 18, 15).contains(self.pointer)
-            parked = not near_edge
-        if self.rig.edge and not parked and edge and not self.mind.busy:
+        edge = side_for(self.box, self.dock_hint)
+        m = self.mind
+        parked = bool(self.dock and edge and not self.updates.pending and not m.quota.empty
+                      and not inside and not self.hovered and not m.busy and not m.manual_nap
+                      and not self.theater and self.rig.manual is None and not self.speaking()
+                      and not (m.action.priority > 0 and m.action.until > now)
+                      and now > m.mad and now - m.last_touch > 10)
+        near = self.box.stage.adjusted(-16, -12, 16, 14).contains(self.pointer)
+        if near:
+            parked = False
+        prior = self.perch.side
+        if prior and near and not parked and self.dock and not m.busy:
             self.peek_until = now + .8
-        self.rig.edge = edge if parked else 0
-        self.rig.edge_peek = edge if now < self.peek_until and not self.press_point and not self.speaking() else 0
-        aim = (109 if self.rig.skin == "crosspet" else 148) * edge if parked else 0
-        if self.rig.edge_peek and self.rig.skin == "crosspet":
-            aim = 88 * edge
-        self.dock_offset += (aim - self.dock_offset) * (1 - exp(-delta * 8))
-        if abs(self.dock_offset - aim) < .5:
-            self.dock_offset = aim
+            m.caught(now, self.perch.pose)
+        m.perched = parked
+        self.perch.advance(edge if parked else 0, now, delta, asleep=m.asleep, reduced=self.reduced,
+                           compact=self.rig.skin == "crosspet")
+        self.rig.edge = edge if parked and edge != BOTTOM else 0
+        self.rig.edge_peek = (edge if edge != BOTTOM and now < self.peek_until
+                              and not self.press_point and not self.speaking() else 0)
         item = self.target(point)
         shape = (Qt.CursorShape.SizeHorCursor if self.scrub is not None else
                  Qt.CursorShape.ClosedHandCursor if self.dragging else
@@ -594,7 +699,7 @@ class PetWindow(QWidget):
         # A still pose at rest has no changing pixels. Keep checking for
         # interaction and new data, but don't send repeated paint requests.
         if self.reduced and not inside and not self.expanded and not self.hovered and not self.speaking():
-            state = (self.current_state(), self.gaze(), self.rig.manual, self.rig.skin, self.dock_offset)
+            state = (self.current_state(), self.gaze(), self.rig.manual, self.rig.skin, self.perch.x, self.perch.y)
             if state == self.static_state:
                 return
             self.static_state = state
@@ -603,7 +708,7 @@ class PetWindow(QWidget):
         self.update()
 
     def gaze(self):
-        pt = self.pointer - self.box.origin - QPointF(160 + self.dock_offset, 127)
+        pt = self.pointer - self.box.origin - QPointF(160 + self.perch.x, 127 + self.perch.y)
         if pt.manhattanLength() > 920:
             return 0, 0
         return clamp(pt.x() / 150, -1, 1), clamp(pt.y() / 130, -1, 1)
@@ -613,17 +718,28 @@ class PetWindow(QWidget):
                          QPainter.RenderHint.TextAntialiasing)
         p.scale(self.scale, self.scale)
         p.save()
-        p.translate(self.box.origin + QPointF(self.dock_offset, 0))
+        if self.perch.x or self.perch.y:
+            p.setClipRect(self.box.stage, Qt.ClipOperation.IntersectClip)
+        p.translate(self.box.origin + QPointF(self.perch.x, self.perch.y))
         pose = self.current_state()
         a = self.mind.action
         pressed = self.press_point is not None and not self.held and not self.dragging
-        self.rig.paint(p, pose, now, self.gaze(), speaking=now - a.since if self.speaking() else -1,
+        talking = (self.mind.in_chat and a.kind == "chat") or (not self.mind.in_chat and self.speaking())
+        self.rig.paint(p, pose, now, self.gaze(), speaking=now - a.since if talking else -1,
                        pressed=pressed, swing=self.speed if self.dragging else 0, reduced=self.reduced,
                        kind=a.kind if now < a.until else "")
         p.restore()
+        if self.perch.fade:
+            p.save()
+            p.translate(self.box.origin)
+            draw_grip(p, self.perch)
+            p.restore()
         panel = Panel(self, p, now, self.pointer)
         if self.updates.pending:
             self.updates.paint(panel, p, now, pose)
+        if self.mind.in_chat:
+            self.actions = panel.actions
+            return
         if self.speaking():
             panel.bubble(self.box.bubble, self.box.above)
         if self.hovered or self.expanded:
@@ -667,7 +783,11 @@ class PetWindow(QWidget):
         zone = self.hit(event.position())
         if not zone:
             return
+        self.close_chat()
         self.stop_showcase()
+        if zone in ("reel","retrieve","burst"):
+            self.act(zone)
+            return
         if self.rig.live and event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
             self.scrub = (event.globalPosition().x(),self.rig.performer.turn)
             self.spin_start = self.rig.manual = self.scrub[1]
@@ -712,7 +832,7 @@ class PetWindow(QWidget):
                 self.dragging = True
                 self.hovered = self.expanded = False
                 self.mind.dismiss(now)
-                self.dock_offset = 0
+                self.perch.clear()
             if self.dragging:
                 travel = pos.x() - self.turn_x
                 direction = 1 if travel > 0 else -1
@@ -740,10 +860,13 @@ class PetWindow(QWidget):
             self.save()
         if self.press_point is None:
             return
-        zone = self.press_zone
+        zone, start_point = self.press_zone, self.press_point
         self.press_point = self.press_zone = self.drag_anchor = None
         if self.dragging:
             self.dragging = False
+            drag = event.globalPosition() - start_point
+            self.dock_hint = ("bottom" if self.box.bottom and
+                              (not self.box.edge or abs(drag.y()) > abs(drag.x())) else "side")
             shaken = sum(self.clock() - at < 1.55 for at in self.flips) >= 3
             self.act("shake" if shaken else "drop")
             self.save()
@@ -781,7 +904,9 @@ class PetWindow(QWidget):
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:
-            if self.theater:
+            if self.mind.in_chat:
+                self.close_chat()
+            elif self.theater:
                 self.stop_showcase()
             elif self.expanded:
                 self.open_panel(False)

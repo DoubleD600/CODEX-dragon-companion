@@ -42,6 +42,16 @@ class PublicTests(unittest.TestCase):
         self.assertEqual(header[8:16], b"WEBPVP8X")
         self.assertTrue(header[20] & 0x02, "Expected the WebP animation flag")
 
+    def test_bubble_and_interaction_media_are_animated(self):
+        for name in ("whisper.webp", "playtime.webp"):
+            path = "docs/media/" + name
+            for page in ("README.md", "RELEASE_NOTES.md"):
+                self.assertIn("](" + path + ")", (ROOT / page).read_text(encoding="utf-8"))
+            with (ROOT / path).open("rb") as stream:
+                header = stream.read(21)
+            self.assertEqual(header[8:16], b"WEBPVP8X")
+            self.assertTrue(header[20] & 0x02)
+
     def test_mac_downloads_and_notices(self):
         self.assertIn("docs/MACOS.md", PACK["DOCS"])
         version = PACK["VERSION"]
@@ -60,7 +70,7 @@ class PublicTests(unittest.TestCase):
         self.assertEqual([(t.id,t.project) for t in snapshot.tasks],
                          [("one","云朵港"),("two","星屑烘焙坊"),("three","薄荷镇"),("four","云朵港")])
         self.assertEqual(snapshot.rate_limits["primary"]["used_percent"],23)
-        for name in ("mission.png", "quota.webp", "nickname.png", "live2d.webp", "angles.png", "chimes.wav"):
+        for name in ("mission.png", "quota.webp", "nickname.png", "whisper.webp", "playtime.webp", "live2d.webp", "angles.png", "chimes.wav"):
             self.assertIn("docs/media/"+name, PACK["DOCS"])
 
     def test_demo_is_offline_and_uses_only_synthetic_data(self):
@@ -93,7 +103,9 @@ class PublicTests(unittest.TestCase):
                      "docs/LIVE2D.md", "docs/media/live2d.webp", "docs/media/angles.png",
                      "docs/media/expressions.png", "Preview-Longlong.cmd",
                      "vendor/purism/LICENSE", "author/moc3/LICENSE", "author/assets/prompt.md",
-                     "src/dragon_companion/assets/models/Longlong/Longlong.moc3"):
+                     "src/dragon_companion/assets/models/Longlong/Longlong.moc3",
+                     "src/dragon_companion/assets/dragon-girl/SKILL.md",
+                     "src/dragon_companion/assets/chatgpt-logo-white.svg"):
             self.assertIn(Path(name), files)
         self.assertTrue(all(p.relative_to(ROOT) in files for p in PACK["model_files"]()))
         self.assertFalse(any(path.suffix.lower() in (".exe", ".dll", ".pyd", ".so") for path in files))
@@ -101,7 +113,7 @@ class PublicTests(unittest.TestCase):
         self.assertEqual(set(demo), {"tasks", "rate_limits"})
 
     def test_private_file_gate(self):
-        for name in ("auth.json", "state_5.sqlite", "snapshot.json", "config.json",
+        for name in ("registrations.dat", "conversation.dat", "dragon-chat.json", "auth.json", "state_5.sqlite", "snapshot.json", "config.json",
                      "companion.json", "examples/demo.pet.json", "logs/app.log",
                      "sessions/thread.jsonl", "_internal/.env", "archive/db.sqlite-wal"):
             with self.subTest(name=name), self.assertRaises(ValueError):

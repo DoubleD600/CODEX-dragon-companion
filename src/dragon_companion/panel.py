@@ -118,6 +118,11 @@ def symbol(p, code, x, y, color=INK):
         if color == LILAC:
             p.setBrush(QColor("#e7dafe"))
         p.drawPath(path)
+    elif code == "chat":
+        p.drawRoundedRect(QRectF(-7, -6, 14, 10), 3, 3)
+        line(-3, 4, -5, 7)
+        for dx in (-3.4, 0, 3.4):
+            oval(p, dx, -1, .95, .95, color)
     elif code == "book":
         p.drawRoundedRect(QRectF(-6.1, -6.5, 12.2, 13), 2.5, 2.5)
         line(-2.2, -6.5, -2.2, 6.5)
@@ -209,12 +214,25 @@ class Panel:
         star(p, origin.x() + 21, origin.y() + 18, 6.6, "#aa7de9")
         star(p, origin.x() + 27, origin.y() + 12, 3, "#ffc15d")
         who = ("额度演示" if self.w.program[0]=="drool" else "动作预览") if self.w.theater else self.w.pet_name
-        room = 139 if a.reply else 218
+        reminder = a.reply == "snooze"
+        follow = (not self.w.preview and not self.w.theater and not reminder
+                  and a.kind not in ("report", "plan_limit", "quota", "gift", "chat_status"))
+        room = 77 if reminder or follow else 139 if a.reply else 218
         name_size = next((s for s in (12,11,10) if
                           QFontMetricsF(self.w.font(s, True)).horizontalAdvance(who)<=room),10)
         self.txt(box(34, 6, room, 22), who, name_size, LILAC, True)
         self.icon_button(box(258, 5, 27, 25), "x", "dismiss", tip="收起这条消息")
+        if follow:
+            talk = box(112, 6, 62, 24)
+            over = self.action(talk, "chat", tip="接着这句聊下去")
+            card(p, talk, 12, "#d4f4e7" if over else "#e6f7f2", None)
+            self.txt(talk, "接话", 11, "#437b70", True, "center")
         if a.reply:
+            if reminder:
+                done = box(112, 6, 63, 24)
+                over = self.action(done, "reply", ("tended", a.target))
+                card(p, done, 12, "#d4f4e7" if over else "#e6f7f2", None)
+                self.txt(done, "喝过啦" if a.target == "water" else "起来了", 11, "#437b70", True, "center")
             btn = box(177, 6, 79, 24)
             over = self.action(btn, "reply", (a.reply, a.target))
             card(p, btn, 12, "#e2d4ff" if over else "#f0e9ff", None)
@@ -234,7 +252,7 @@ class Panel:
             yy = 31 + 21 * i if len(lines) == 2 else 40
             self.txt(box(17, yy, 261, 22), line[:max(0, reveal)], size)
             reveal -= len(line)
-        self.action(rect, "dismiss")
+        self.action(rect, "chat" if follow else "dismiss")
         p.restore()
 
     def toolbar(self, rect):
@@ -248,13 +266,18 @@ class Panel:
             ("moon", "叫醒" if wake else "小睡", "wake" if wake else "nap", "#8066bb", 62, "叫醒她" if wake else "让她睡一会儿"),
             ("menu", "", "menu", MUTED, 34, "专注计时、大小、声音与更多互动"),
         )
+        if not self.w.preview:
+            entries = (entries[0], ("chat", "聊天", "chat", "#7456b8", 61, "和" + self.w.pet_name + "聊天 · 对话设置"),
+                       *entries[1:3], ("moon", "", *entries[3][2:]), entries[4])
+            entries = tuple((*item[:4], width, item[5]) for item, width in
+                            zip(entries, (62, 61, 59, 59, 26, 24)))
         x += 7
         for glyph, title, cmd, hue, width, tip in entries:
             item = QRectF(x, y + 6, width, 36)
             over = self.action(item, cmd, None, tip)
             if title == "跟进" or over:
                 card(self.p, item, 13, "#e5d8ff" if over else "#f0eaff", None)
-            dx = (19 if title == "跟进" else 15) if title else width / 2
+            dx = (19 if title == "跟进" and self.w.preview else 15) if title else width / 2
             symbol(self.p, glyph, x + dx, y + 24, hue)
             if title:
                 self.txt(item.adjusted(dx + 11, 0, -3, 0), title, 12, LILAC if title == "跟进" else INK, True)

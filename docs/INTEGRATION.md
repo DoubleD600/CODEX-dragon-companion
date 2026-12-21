@@ -91,6 +91,18 @@ tmp.replace("snapshot.json")
 
 如需直接接入 Python，在 `src/dragon_companion/models.py` 的 `TaskProvider` 协议下实现 `snapshot() -> Snapshot`，再在 `providers.make_provider` 中注册。耗时读取放在后台，不要在提供器中操作 Qt 界面。
 
+## 可选的气泡对话
+
+- **入口与偏好**　`chat_ai` 默认关，`dragon_mode`、`scene_ai`、`tab_complete` 默认开。`completion.py` 只按本机短语、当前话题和句尾前缀返回候选，不参与网络请求。`water_minutes` 与 `move_minutes` 分别默认 45、60，`0` 表示关闭。`dock_hint` 只影响角落选择。这些是菜单偏好，放在 `companion.json`，不要写进 `config.json`。日常模式共用 `stable/companion-ai`，`--preview` 完全跳过登录和生成。
+- **授权**　按照 [Sign in with ChatGPT 的开源应用流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)使用系统浏览器、动态注册和回环回调。每个运行环境保存独立的主机 UUID。每次请求使用新的 state、nonce 与 PKCE S256，校验签名、签发者、受众、时效和身份。只有返回 `chatgpt.tokens.use.direct` 才可启用 AI。每个注册分别持有令牌并串行刷新，退出时向发现文档中的撤销端点请求撤销，同时清除本机令牌。
+- **请求**　[模型与推理](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)采用 `GET /v1/models` 的可见列表与 `POST /v1/responses`。模型名用于显示，实际传入对应 slug。仅发送角色指引和文本数组，设置 `stream: true`、`store: false`，只在完成事件后保存完整回答。没有工具执行、截图、外部搜索或账号密钥输入框。服务端的数据处理以 OpenAI 条款和账号设置为准。
+- **角色和事件**　`personality.py` 将固定的桌宠身份与可选的 `assets/dragon-girl/SKILL.md` 组合。场景发言只接受枚举事件及简短创作指引。客户端只在本机替换名字占位符，不把任务对象、工具调用、标题或聊天历史附在场景请求中。直聊的最近上下文可能含用户输入或先前显示的昵称。模型只能从允许的动作名中选取表情，返回文本以纯文本显示。
+- **单会话**　`conversation.dat` 和 `registrations.dat` 在应用目录之外，Windows 使用当前用户 DPAPI，macOS 目录权限 0700、文件 0600。对话导入、导出是单独的明文文件。导入只接受下方格式的 user、assistant 文本，拒绝额外字段、角色指令、超长内容和无效字符。不要把导出文件或授权目录放进源码、打包或问题报告。
+
+```json
+{"format":"dragon-companion/chat-1","messages":[{"role":"user","content":"信飞哪儿去了？"},{"role":"assistant","content":"小泡签收啦。"}]}
+```
+
 ## 语音与提示音接口
 
 `audio.py` 提供两个独立的 Python 协议，Windows 和 macOS 均有内置实现。没有常驻语音进程，也不会查找或运行配置文件中指定的外部插件。
@@ -154,13 +166,14 @@ python -m venv .venv
 python -m pip install imageio-ffmpeg
 python scripts/stage_show.py --loop --video
 python scripts/press.py --loop
+python scripts/showtime.py --loop
 python scripts/identity_preview.py
 python scripts/render_preview.py --output preview --video
 python scripts/render_preview.py --output preview --video --quota
 python scripts/render_readme.py
 ```
 
-`stage_show.py` 生成当前版本的角度、表情图、首页动图和 `dist/Longlong-2.2.mp4`，视频为 44 秒 H.264，配以程序合成的 AAC 短音。`docs/media/chimes.wav` 可单独试听九种提示音。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
+`stage_show.py` 生成当前版本的角度、表情图、首页动图和 `dist/Longlong-3.0.mp4`，视频为 44 秒 H.264，配以程序合成的 AAC 短音。`docs/media/chimes.wav` 可单独试听九种提示音。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`showtime.py --loop` 使用临时的演示身份、固定台词和原生气泡控件绘制聊天与小剧场动图，禁止模型网络请求。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
 
 模型单独导出与 Cubism 交叉检查见[模型手册](LIVE2D.md)。命令 `python scripts/measure.py --seconds 8 --output build/measure.json` 用空快照驱动离屏窗口，测量绘制、内存、刷新次数。加 `--skin longlong` 测原画，`--scale 1.5` 可检查放大场景。读数含义和限制见[验证记录](../VALIDATION.md)。
 

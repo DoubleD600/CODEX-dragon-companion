@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dragon-companion"
-version = "2.2.0"
-description = "A translucent desktop companion with pluggable local task providers"
+version = "3.0.0"
+description = "A Live2D desktop companion with local task tracking, break reminders and optional ChatGPT bubbles"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "ASSETS.md", "third_party/*", "vendor/purism/LICENSE", "author/moc3/LICENSE"]
-dependencies = ["PySide6-Essentials==6.11.2", "psutil==7.2.2", "certifi>=2025.1.31; sys_platform == 'darwin'"]
+dependencies = ["PySide6-Essentials==6.11.2", "psutil==7.2.2", "PyJWT[crypto]==2.15.1", "certifi>=2025.1.31; sys_platform == 'darwin'"]
 
 [project.scripts]
 dragon-companion = "dragon_companion.__main__:main"
@@ -20,7 +20,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 dragon_companion = [
-    "assets/*.ico", "assets/*.png", "assets/*/*.png", "assets/longlong/*.ico",
+    "assets/*.ico", "assets/*.svg", "assets/dragon-girl/*.md", "assets/*.png", "assets/*/*.png", "assets/longlong/*.ico",
     "assets/fonts/*", "assets/crosspet/*", "puppet.c", "stage.c", "voice.c",
     "assets/models/Longlong/*.json", "assets/models/Longlong/*.moc3",
     "assets/models/Longlong/Longlong.2048/*.png", "assets/models/Longlong/expressions/*.json",

@@ -13,6 +13,7 @@ from .quota import EMPTY_POSES
 from .skins import classic_frame, crosspet_frame, direction, resized
 from .cubism import LiveModel
 from .performance import Performer
+from . import playtime
 
 STAGE_W, STAGE_H = 320, 264
 
@@ -69,6 +70,7 @@ class Rig:
         self.last_side = 0
         self.alt_ms = 0
         self.hit_art = self.hit_cloud = None
+        self.hit_games = []
         self.last_frame = None
         self.edge = 0
         self.edge_peek = 0
@@ -115,6 +117,10 @@ class Rig:
         return self._sleeves
 
     def hit(self, pos):
+        for inverse, x, y, r, event in self.hit_games:
+            at = inverse.map(pos)
+            if (at.x()-x)**2+(at.y()-y)**2 <= r*r:
+                return event
         for arm, transform in (self._sleeves.hits if self._sleeves else ()):
             pt = transform.map(pos)
             u,v = int(pt.x()),int(pt.y())
@@ -181,7 +187,7 @@ class Rig:
             self.look_since = None
         q, age, blink = self.motion.advance(t, pose, gaze, pressed, swing, reduced, snap_age)
         if reduced:
-            age, t, blink = 1.35, .55, 0
+            age, t, blink = (2.2 if pose == "angling" else 1.35), .55, 0
         voice = (abs(sin(speaking * 10.6)) * (.72 + .28 * sin(speaking * 4.3))
                  if 0 < speaking < 2.7 and not reduced else 0)
         p.save()
@@ -283,6 +289,13 @@ class Rig:
                 p.setOpacity(opacity)
                 accessory(p, pose, t, age, q)
                 p.restore()
+        self.hit_games.clear()
+        if pose in playtime.EXTRA and self.manual is None and (not self.live or angle < 51):
+            p.save()
+            if not reduced:
+                p.setOpacity(clamp((age-.08)*5.,0,1) * (clamp((51-angle)/22,0,1) if self.live else 1))
+            playtime.paint(p,pose,t,age,q,side == 0 and self.skin in ("live2d","longlong"),self.hit_games)
+            p.restore()
         p.restore()
         self.hit_cloud = None
         if (self.friend and pose!="wipe") or pose in ("cloud", "rain", "share"):

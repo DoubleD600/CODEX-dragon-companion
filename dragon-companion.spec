@@ -12,7 +12,7 @@ data = [(str(file), str(Path('dragon_companion/assets') / file.parent.relative_t
         for file in assets.rglob('*') if file.is_file() and not file.is_symlink() and
         ((file.is_relative_to(assets / 'models' / 'Longlong') and file.suffix in ('.png','.moc3','.json')) or
          (not file.is_relative_to(assets / 'models') and
-          file.suffix in ('.png','.ico','.md','.txt','.ttf','.webp')))]
+          file.suffix in ('.png','.ico','.svg','.md','.txt','.ttf','.webp')))]
 a = Analysis([str(root / 'launcher.py')], pathex=[str(root / 'src')],
     binaries=[(str(rig), 'dragon_companion')], datas=data,
     hiddenimports=[], hookspath=[], hooksconfig={}, runtime_hooks=[],

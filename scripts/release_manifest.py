@@ -34,7 +34,7 @@ def verify_mac(path, device, actual):
     for backend in ("cocoa", "offscreen"):
         r = data["checks"][backend]
         if (r["version"] != VERSION or r["platform"] != backend or r["model_sha256"] != expected
-                or not all(r.get(k) for k in ("ok", "native", "offline_preview", "suspend_resume", "rename"))):
+                or not all(r.get(k) for k in ("ok", "native", "offline_preview", "suspend_resume", "rename", "chat_assets", "chat_bubble"))):
             raise ValueError("Unverified Mac launch")
 
 

@@ -15,5 +15,9 @@ dist/
 /snapshot.json
 /check.json
 /preview/
+**/companion-ai/
+registrations.dat
+conversation.dat
+dragon-chat*.json
 src/dragon_companion/longlong.dll
 src/dragon_companion/liblonglong.so

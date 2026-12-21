@@ -6,11 +6,14 @@ from random import Random
 
 from .lines import ACTIVITY, LINES
 from .models import Snapshot
+from .playtime import ANSWERS, GAMES, LENGTH, OUTCOMES, bite
 from .quota import EMPTY_POSES, Quota
 
 WORK = frozenset("think read write run test draw search delegate compact ask oops".split())
-REST = ("hum", "look", "stretch", "tea", "wink", "peek", "turn", "yawn", "hum", "stretch")
-LABELS = {"feed": "喂点心", "share": "分一半", "rain": "下场雨", "pat": "摸摸头",
+REST = ("hum", "angling", "look", "stretch", "airmail", "tea", "wink", "soap", "peek", "turn", "sneeze", "yawn")
+TEASING = ("horn", "boop", "tail", "wing", "body", "flick", "tease")
+LABELS = {"manage":"管理用量", "chat":"查看对话", "reel":"收线！", "retrieve":"接住它", "burst":"戳一个", "cool":"递冰袋", "tease":"再逗她",
+          "angling":"再甩一竿", "soap":"再吹一串", "airmail":"再飞一趟", "snooze": "等十分钟", "feed": "喂点心", "share": "分一半", "rain": "下场雨", "pat": "摸摸头",
           "hug": "抱一下", "again": "再说一句", "report": "到哪了", "open": "看会话",
           "tea": "喝口茶", "wake": "叫醒她", "more": "再来一下", "wipe": "擦一擦",
           "bowl": "递个碗", "quota": "几点回", "limits": "看额度", "reverse": "反着转", "turn": "再转一圈"}
@@ -56,6 +59,7 @@ class Beat:
     target: str = ""
     kind: str = ""
     speakable: bool = False
+    generated: bool = False
 
 
 class Mind:
@@ -71,6 +75,8 @@ class Mind:
         self.current = None
         self.baselined = False
         self.action = Beat("idle", now, now)
+        self.on_beat = None
+        self.in_chat = False
         self.queue = deque(maxlen=5)
         self.last_line = {}
         self.last_talk = now - 999
@@ -80,6 +86,8 @@ class Mind:
         self.asleep = self.manual_nap = False
         self.mad = self.last_snack = self.resent = -999
         self.shakes = 0
+        self.pokes = deque(maxlen=8)
+        self.reduced = settings.reduced_motion
         self.focus_until = 0
         self.wall = 0
         self.last_period = ""
@@ -89,6 +97,8 @@ class Mind:
         self.reward_until = -1
         self.quota = Quota()
         self.next_leak = self.leak_index = 0
+        self.perched = False
+        self.last_caught = -1000.
 
     def pick(self, name):
         choices = LINES.get(name, LINES["idle"])
@@ -118,6 +128,9 @@ class Mind:
         if authored:
             text = self.pick(kind)
         beat = Beat(pose, now, now + seconds, text, reply, priority, target, kind, authored)
+        if self.in_chat and priority == 2 and kind != "plan_limit":
+            self.queue.append(beat)
+            return
         if self.action.until > now and self.action.priority > priority:
             if priority >= 2:
                 self.queue.append(beat)
@@ -125,12 +138,17 @@ class Mind:
         if self.action.until > now and priority == 2 == self.action.priority:
             self.queue.append(beat)
             return
-        self.action = beat
+        self.activate(beat)
         if text:
             self.last_talk = now
 
+    def activate(self, beat):
+        self.action = beat
+        if self.on_beat is not None:
+            self.on_beat(beat)
+
     def say_if_due(self, pose, now, kind=None, reply="", target="", seconds=4.8):
-        if self.quiet(now) or self.action.until > now or now - self.last_talk < (21 if self.level == "lively" else 65):
+        if self.in_chat or self.quiet(now) or self.action.until > now or now - self.last_talk < (21 if self.level == "lively" else 65):
             return
         self.play(pose, now, kind, priority=1, seconds=seconds, reply=reply, target=target)
 
@@ -294,14 +312,14 @@ class Mind:
         if self.focus_until and now >= self.focus_until:
             self.focus_until = 0
             self.play("stretch", now, "break", priority=2, seconds=8, reply="tea")
-        if now < self.action.until:
+        if self.in_chat or now < self.action.until:
             return
         while self.queue:
             beat = self.queue.popleft()
             if now - beat.since < 35 and not (beat.kind == "ask" and
                     not any(t.id == beat.target and t.activity == "ask" for t in self.busy)):
                 duration = beat.until - beat.since
-                self.action = replace(beat, since=now, until=now + duration)
+                self.activate(replace(beat, since=now, until=now + duration))
                 self.last_talk = now
                 return
         if self.manual_nap:
@@ -336,15 +354,26 @@ class Mind:
         if self.last_period != period and not self.asleep:
             self.last_period = period
             self.say_if_due("wave", now, period, "again")
-        if now >= self.next_idle and resting > 5:
+        if now < self.mad:
+            return
+        if not self.perched and now >= self.next_idle and resting > 5:
             self.next_idle = now + self.rng.uniform(14, 27)
             pose = REST[self.rest_index % len(REST)]
             self.rest_index += 1
             if self.sleep_after and resting > self.sleep_after - 35:
                 pose = "yawn"
             chat = (not self.quiet(now) and now - self.last_talk > (38 if self.level == "lively" else 110))
-            self.play(pose, now, priority=0, seconds=5.2, text=None if chat else "",
-                      reply="tea" if pose == "stretch" else "again")
+            self.play(pose, now, priority=0, seconds=LENGTH.get(pose,5.2), text=None if chat else "",
+                      reply=ANSWERS.get(pose, "tea" if pose == "stretch" else "again"))
+
+    def caught(self, now, pose):
+        if (now-self.last_caught < 35 or self.quiet(now) or self.manual_nap or self.quota.empty
+                or self.busy or self.asleep or self.action.until > now and self.action.priority > 0):
+            return
+        self.last_caught = now
+        self.last_touch = now
+        self.play("wink" if pose=="ledge_sleep" else "peek", now,
+                  "caught_nap" if pose=="ledge_sleep" else "caught", seconds=3.8, priority=1, reply="pat")
 
     def pose(self, now):
         if now < self.action.until:
@@ -392,6 +421,13 @@ class Mind:
         self.next_idle = now + self.rng.uniform(12, 23)
         asleep = self.manual_nap or self.asleep
         self.manual_nap = self.asleep = False
+        if zone in TEASING and not asleep and not self.quota.empty:
+            if earlier >= 1.65:
+                self.pokes.clear()
+            self.pokes.append(now)
+        else:
+            self.pokes.clear()
+        impatience = sum(now-p < 5 for p in self.pokes)
         if zone == "nap":
             self.manual_nap = True
             self.queue.clear()
@@ -416,6 +452,18 @@ class Mind:
                     "cloud":"wipe", "rain":"bowl", "drop":"flop","look":"drool_turn"}.get(zone, "empty_pat")
             self.next_leak = now + 23
             self.play(pose, now, seconds=5.8, reply={"wipe":"bowl","bowl":"quota","empty_pat":"quota"}.get(pose,"wipe"))
+        elif zone in GAMES:
+            self.play(zone, now, reply=ANSWERS[zone], seconds=LENGTH[zone])
+        elif zone in ("reel", "retrieve", "burst"):
+            game = {"reel":"angling", "retrieve":"airmail", "burst":"soap"}[zone]
+            if self.action.pose != game or self.action.until < now:
+                return
+            landed = self.reduced or bite(now - self.action.since)
+            outcome = OUTCOMES.get(zone, "catch" if landed else "sock")
+            self.play(outcome, now, reply=game, seconds=4.6)
+        elif zone == "cool":
+            self.mad = self.shakes = 0
+            self.play("cool", now, seconds=4.8, reply="hug")
         elif zone == "feed":
             if now - self.last_snack < 12:
                 self.play("full", now, reply="tea")
@@ -431,7 +479,8 @@ class Mind:
         elif zone == "shake":
             self.shakes = self.shakes + 1 if now - self.resent < 30 else 1
             self.resent, self.mad = now, now + 22
-            self.play("dizzy" if self.shakes < 2 else "sulk", now, reply="pat")
+            self.play("dizzy" if self.shakes < 2 else "sulk" if self.shakes==2 else "hot", now,
+                      reply="cool" if self.shakes>=3 else "pat")
         elif zone in ("pat", "head", "rub") and now < self.mad:
             self.mad = self.shakes = 0
             self.play("forgive", now, reply="hug")
@@ -445,6 +494,13 @@ class Mind:
             self.play("pet" if kind == "pet" else "pat", now, kind, reply="hug")
         elif zone == "cloud":
             self.play("cloud", now, reply="rain", seconds=5)
+        elif zone in TEASING and (impatience >= 4 or zone == "tease" or now < self.mad):
+            red = impatience >= 6 or (now < self.mad and (zone=="tease" or self.action.kind=="hot"))
+            if zone == "tease" and self.action.kind == "huff":
+                red = True
+            self.mad = now + (20 if red else 10)
+            self.play("hot" if red else "huff", now, seconds=5.5,
+                      reply="cool" if red else "tease")
         elif self.combo >= 3 and zone in ("horn", "boop", "tail", "body", "wing"):
             self.play("combo", now, reply="pat")
         elif zone in ("look", "turn", "back", "reverse"):

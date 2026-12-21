@@ -124,6 +124,14 @@ def channels(q, pose, t, age, blink, voice, pressed=False):
         shut = 1
     happy = pose in ("pet", "forgive", "done", "proud", "hum", "share", "wink", "hug", "wave", "snack")
     warm = pose in ("pat", "pet", "snack", "hug", "combo", "forgive", "boop", "wing", "wink", "hold")
+    if pose in ("huff","hot"):
+        shut=max(shut,.27 if pose=="hot" else .38)
+    if pose=="ledge_sleep" or pose=="sip" and 1.1<age<3.3 or pose=="sneeze" and .93<age<1.95:
+        shut=1
+    if pose in ("catch","mail","cool","pop","steps","gift"):
+        happy=True
+    if pose in ("huff","hot","cool","sip","catch","mail","sneeze"):
+        warm=True
     active = pose in ("write", "run", "draw", "test")
     holding = active or pose in ("snack", "tea", "share", "read", "compact", "sleep", "think", "search")
     hold = (1 if holding else 0)
@@ -138,6 +146,6 @@ def channels(q, pose, t, age, blink, voice, pressed=False):
                 locks=1.48 * q.hair, left=.0039 * q.left, right=.0039 * q.right,
                 kick=.56 * q.kick, gx=q.gaze_x, gy=q.gaze_y,
                 lidL=shut, lidR=1 if wink else shut, happy=int(happy),
-                blush=int(warm), voice=voice, pout=int(pose == "sulk"),
+                blush=int(warm), voice=voice, pout=int(pose in ("sulk","hot","huff","sock")),
                 forelock=10*sin(t*2.63-.5) - .86*q.head, tassel=sin(t*3.4)*5-q.head*.38,
                 hold=hold, quill=6*sin(t*8) if active else 0)

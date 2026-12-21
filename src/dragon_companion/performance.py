@@ -6,6 +6,7 @@ from math import sin, cos, exp, pi, sqrt, ceil, atan2, degrees, hypot
 from .motion import clamp
 from .quota import EMPTY_POSES
 from .surface import channels
+from .playtime import EXTRA, bite
 from .thirst import dab
 from .sleeves import target as palm_position, UNIT
 
@@ -59,6 +60,10 @@ def angle_target(pose,age,gaze):
         return 54*smooth(age/1.15)*(1-smooth((age-3.1)/.88))
     if pose=="rain":
         return 36*smooth(age/.83)
+    if pose in ("ledge_left","ledge_right"):
+        return (-17 if pose=="ledge_left" else 17)*smooth(age/.55)
+    if pose=="huff":
+        return -22*smooth(age/.5)*(1-smooth((age-2.2)/1.15))
     if pose in ("idle","peek","think","search"):
         return 16*(smooth((-gaze-.2)/.8)-smooth((gaze-.2)/.8))
     return 0.
@@ -165,7 +170,13 @@ class Performer:
         sparkle=0.
         if pose in ("proud","snack","wake","wing","gift"):
             sparkle=(.86+.14*sin(10*t))*smooth(age/.21)*(1-smooth((age-1.4)/.36))
+        if pose == "angling" and bite(age) or pose in ("catch","pop"):
+            sparkle = .8
         mouth=expression["voice"]
+        if pose=="soap":
+            mouth=max(mouth,.36+.14*cos(age*5))
+        if pose=="sneeze":
+            mouth=max(mouth,.92*smooth((age-.98)/.22)*(1-smooth((age-1.55)/.46)))
         if pose in ("snack","full"):
             mouth+=.28*abs(sin(6.2*age))
         if pose=="yawn":
@@ -193,7 +204,7 @@ class Performer:
         elif dry:
             left_arm=right_arm=-.16
         fold_l=fold_r=0
-        if pose in ("read","write","compact","test","run","multi","draw","swamped","sleep",
+        if pose in EXTRA or pose in ("read","write","compact","test","run","multi","draw","swamped","sleep",
                     "pat","pet","hug","forgive","full","yawn","tea","snack","bowl","share","gift"):
             left_arm,fold_l=reach(pose,1,t,age)
             right_arm,fold_r=reach(pose,-1,t,age)
@@ -207,8 +218,8 @@ class Performer:
                     ParamEyeBallX=q.gaze_x,ParamEyeBallY=-q.gaze_y,
                     ParamEyeLOpen=1-expression["lidR"],ParamEyeROpen=1-expression["lidL"],
                     ParamEyeLSmile=smile,ParamEyeRSmile=smile,
-                    ParamMouthOpenY=min(1,mouth),ParamMouthForm=smile-.66*int(pose=="sulk"),
-                    ParamCheek=max(expression["blush"],.75*dry,.48*sparkle),ParamBrow=.75*fluster-.51*smile,
+                    ParamMouthOpenY=min(1,mouth),ParamMouthForm=smile-.88*expression["pout"],
+                    ParamCheek=max(expression["blush"],.75*dry,.48*sparkle),ParamBrow=.97 if pose in ("hot","huff") else .75*fluster-.51*smile,
                     ParamShine=sparkle,
                     ParamDepleted=float(dry),ParamDrip=steady*sin(4.2*t),
                     ParamDab=dab(age) if pose=="wipe" else 0.,
