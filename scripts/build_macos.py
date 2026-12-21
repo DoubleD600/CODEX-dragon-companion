@@ -36,7 +36,7 @@ def digest(path):
     return h.hexdigest()
 
 
-def verify_bundle(app):
+def verify_bundle(app, ca_digest=None):
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     if (info["CFBundleIdentifier"] != BUNDLE_ID or info["CFBundleShortVersionString"] != VERSION
@@ -55,7 +55,19 @@ def verify_bundle(app):
     for f in app.rglob("*"):
         if f.is_symlink() and (not f.exists() or not f.resolve().is_relative_to(app.resolve())):
             raise ValueError("External or broken bundle link: " + f.name)
-        check_public_path(f.relative_to(app))
+        relative = f.relative_to(app)
+        if relative.as_posix() in {"Contents/Resources/certifi/cacert.pem",
+                                   "Contents/Frameworks/certifi/cacert.pem"}:
+            # Native builds must contain certifi's exact public root bundle.
+            # The download check already pins the complete disk image.
+            data = f.read_bytes()
+            if ((ca_digest and digest(f) != ca_digest) or b"PRIVATE KEY" in data
+                    or b"-----BEGIN CERTIFICATE-----" not in data):
+                raise ValueError("Unexpected TLS roots")
+            continue
+        check_public_path(relative)
+    if not (contents / "Resources/certifi/cacert.pem").is_file():
+        raise ValueError("No certificate store for the updater")
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", "--verbose", app)
     return exe
 
@@ -136,7 +148,7 @@ def check_launch(exe, work, preview):
                 child.wait()
 
 
-def verify_dmg(dmg, work):
+def verify_dmg(dmg, work, ca_digest=None):
     run("hdiutil", "verify", "-quiet", dmg, timeout=180)
     mount = work / "mount"
     run("hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount, dmg, timeout=90)
@@ -151,10 +163,24 @@ def verify_dmg(dmg, work):
         run("/usr/bin/ditto", mount / APP, installed)
     finally:
         run("hdiutil", "detach", mount, timeout=90)
-    exe = verify_bundle(installed)
+    exe = verify_bundle(installed, ca_digest)
     checks = {name: smoke(exe, work, name) for name in ("offscreen", "cocoa")}
     for preview in (False, True):
         check_launch(exe, work, preview)
+    if ca_digest:
+        # Exercise the exact updater on a disposable, isolated installation.
+        from dragon_companion.install import _mac_unpack, replace_files, verify_application, PREFIX
+        from dragon_companion.updates import Release, target
+        release = Release(VERSION, "test", "macos-" + ARCH, dmg.stat().st_size, digest(dmg))
+        if release.device != target():
+            raise ValueError("Updater selected an incompatible installer")
+        with TemporaryDirectory(prefix=PREFIX, dir=installed.parent) as temporary:
+            stage = Path(temporary)
+            fresh = _mac_unpack(dmg, stage, release)
+            verify_application(fresh, stage, VERSION)
+            with replace_files(installed, fresh, stage):
+                verify_bundle(installed, ca_digest)
+        print("Native update selection, extraction, self-test and bundle replacement passed", ARCH, flush=True)
     return {"version": VERSION, "architecture": ARCH, "tested_on": platform.mac_ver()[0],
             "image": dmg.name, "sha256": digest(dmg), "checks": checks}
 
@@ -204,7 +230,8 @@ def main():
         stage_volume(folder)
         run("hdiutil", "create", "-quiet", "-ov", "-volname", "龙龙 " + VERSION,
             "-fs", "HFS+", "-format", "UDZO", "-srcfolder", folder, work / dmg.name, timeout=240)
-        summary = verify_dmg(work / dmg.name, work)
+        import certifi
+        summary = verify_dmg(work / dmg.name, work, digest(Path(certifi.where())))
         shutil.copy2(work / dmg.name, dmg)
     (DIST / (NAME + ".json")).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print("Verified", ARCH, summary["tested_on"], summary["sha256"], dmg.name, flush=True)
