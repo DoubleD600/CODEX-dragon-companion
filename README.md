@@ -1,8 +1,9 @@
 # 龙龙 · Dragon Companion
 
-**一只住在桌角的 Live2D 小白龙，陪你写代码，也陪你等那句「测试通过」。**
+<!-- 3.1.x：保留 v3.1.0 的 flight.webp 原版（「龙龙 3.1」横版首帧）；小版本更新不要替换这张图。 -->
+![龙龙侧身扑翅，借一点风飞到你旁边](docs/media/flight.webp)
 
-[![龙龙侧身扑翅，从屏幕另一头飞来。点开观看 44 秒有声短片](docs/media/flight.webp)](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.2/Longlong-3.1.mp4)
+**一只住在桌角的 Live2D 小白龙，陪你写代码，也陪你等那句「测试通过」。**
 
 **下载 3.1.2**　[Windows x64](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.2/DragonCompanion-v3.1.2-windows-x64.zip)　·　[Mac · Apple 芯片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.2/DragonCompanion-v3.1.2-macOS-arm64.dmg)　·　[Mac · Intel](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.2/DragonCompanion-v3.1.2-macOS-x86_64.dmg)　·　[Codex 智能伙伴](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.2/Longlong-2.1-Codex.zip)
 
