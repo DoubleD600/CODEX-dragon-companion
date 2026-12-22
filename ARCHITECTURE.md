@@ -54,7 +54,8 @@ CodexProvider / JsonProvider / FirstFlight
 
 - `ui.py` 处理鼠标和窗口事件。后台读取通过 Qt 信号回传，每次只发起一轮。启动和单实例通信由 `__main__.py` 管理。`desktop.py` 打开注册的 URI、查找桌面窗口和管理快捷方式。`preferences.py` 保存偏好与书签，不写入对话内容。
 - `identity.py` 检查昵称并处理 Qt 菜单中的 & 符号。`Mind` 在挑选内置台词时替换自称，改名只重排等待中的台词文本。任务标题与编号不做替换。
-- `audio.py` 将可朗读的台词送到单一工作线程，空闲时销毁语音引擎。Windows 通过 `voice.c` 调用 SAPI，Mac 通过标准输入将台词交给 `say`。`chime.py` 按事件在内存合成短音并限制并发，Mac 通过临时 WAV 文件交给 `afplay`。两个开关默认关闭。音频异常不写入台词或引擎原始错误。
+- `speech.py` 管理互斥的发声模式，`audio.py` 提供本机语音和短音能力。`voicebank.py` 查找预制录音，`babble.py` 驱动本地合成，`speech_api.py` 处理用户选择的在线服务。只在需要朗读时使用音频设备。
+- `options.py` 管理六个设置页。`choreography.py` 把受限动作参数和手动菜单统一交给同一个表演时钟。
 - 动画时钟与任务刷新分开。转身时目标间隔 22 ms，鼠标互动 25 ms，工作 33 ms，待机 42 ms，小睡或贴边 70 ms。减少动态效果时，空闲且画面不变就不再提交重绘。藏到托盘会停止两个定时器和朗读，忽略返回的旧读数，唤回时重新采样。
 
 ## 以一次测试任务为例
@@ -66,7 +67,7 @@ CodexProvider / JsonProvider / FirstFlight
 
 ## 正式版更新
 
-- `updates.py` 按设备识别安装包，读取公开清单，检查稳定版本和摘要。连接 GitHub 时不读取会话、项目名或账号信息。
+- `updates.py` 按设备识别安装包，读取公开清单，检查稳定版本和摘要。优先 GitHub，连接失败可改用只读备用站点。`codex_pet.py` 复用同一下载器，仅用户点击部署后写入本地伙伴目录。连接 GitHub 时不读取会话、项目名或账号信息。
 - `update_ui.py` 管理计时、礼盒、更新同意和进度。下载与安装准备交给工作线程。源码、试飞和打包版的安装权限不同。
 - `install.py` 在同一磁盘上暂存、校验和启动新包，使用父子进程握手完成替换与清理。Windows 通过 `installed-files.json` 区分程序和个人文件。macOS 仅替换已验证的应用包。详见[升级流程](docs/INTEGRATION.md#自动更新)。
 

@@ -5,7 +5,7 @@ from math import sin, cos, pi
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QRadialGradient
 
-from .face import oval, ink, star
+from .face import oval, ink, star, curve
 from .motion import Motion, clamp
 from .surface import Surface, channels
 from .sleeves import Sleeves
@@ -62,6 +62,8 @@ class Rig:
         self._surface = self._sleeves = self.dry_surface = None
         self.live = self.performer = None
         self.manual = None
+        self.fine = False
+        self.cue = None
         self.fallback = False
         self.motion = Motion(seed)
         self.skin = skin
@@ -175,7 +177,7 @@ class Rig:
         return "body"
 
     def paint(self, p, pose, t, gaze=(0, 0), *, speaking=-1, pressed=False, swing=0,
-              reduced=False, snap_age=None, kind=""):
+              reduced=False, snap_age=None, kind="", viseme=None):
         from .effects import paint, accessory
         from .thirst import dab, paint_empty
         dry = pose in EMPTY_POSES
@@ -190,11 +192,16 @@ class Rig:
             age, t, blink = (2.2 if pose == "angling" else 1.35), .55, 0
         voice = (abs(sin(speaking * 10.6)) * (.72 + .28 * sin(speaking * 4.3))
                  if 0 < speaking < 2.7 and not reduced else 0)
+        if viseme is not None and not reduced:
+            voice = viseme
+        flying = self.cue and pose == "flight" and not reduced
+        lift = self.cue.airborne(age) if flying else 0.
         p.save()
         p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
         p.translate(STAGE_W / 2, 0)
         p.save()
         p.translate(0, 243)
+        p.setOpacity(1.-.91*lift)
         p.scale(71 - q.lift, 7)
         shadow = QRadialGradient(0, 0, 1)
         shadow.setColorAt(0, QColor(74, 58, 111, 77))
@@ -204,6 +211,18 @@ class Rig:
         p.restore()
         p.save()
         p.translate(q.sway, -q.lift)
+        if lift:
+            p.save()
+            p.scale(-self.cue.direction, 1)
+            for i in range(5):
+                u = (age * 1.42 + i * .39) % 1
+                x, y = 58 + 69*u, 114 + 27*i + 4*sin(6*u+i)
+                p.setOpacity(sin(pi*u)*lift)
+                curve(p, ink("#9d88d7", 2.8), x, y, x+8, y+3, x+17, y-1)
+                curve(p, ink("#fcf9ff", 1.4), x, y, x+8, y+3, x+17, y-1)
+                if i%2:
+                    star(p, x+20, y-7, 4.5, "#ffdf90", twist=age, stroke=ink("#fffaff",1))
+            p.restore()
         factor = abs(p.deviceTransform().determinant()) ** .5
         side, articulated = 0, False
         if self._sleeves:
@@ -212,14 +231,17 @@ class Rig:
         if self.live:
             surface = self.live
             values = self.performer.drive(q,pose,t,age,blink,voice,pressed,swing,reduced,
-                                           snap_age is not None,self.manual)
+                                           snap_age is not None,self.manual,self.cue)
             heading = values["ParamTurn"]
             angle = min(heading,360-heading)
             side = 2 if angle>=104 else 1 if angle>=61 else 0
             self.last_side = side
             self.last_frame = ("depleted-" if dry else "") + f"live2d-{heading:.1f}"
             dest = surface.rect()
-            res = min(1280,max(264,round(factor*dest.width()*1.31)))
+            # Retina already gives us two physical pixels per logical pixel.
+            # Keep one extra AA pass at low DPI, or on explicit request.
+            aa = 1.31 if self.fine else 1. + .31*clamp(2.-factor, 0., 1.)
+            res = min(1280, max(264, round(factor * dest.width() * aa)))
             # The legs alternately support weight as the torso turns.
             p.translate(0,-abs(values["ParamStep"])*2.6)
             im = surface.render(values,res)
@@ -228,6 +250,10 @@ class Rig:
                 self.dry_surface = Surface(depleted=True)
             surface = self.dry_surface if dry else self.surface
             side = direction("turn" if pose in ("drool_turn","drool_reverse","reverse") else pose, age, gaze)
+            if lift > .54:
+                side = 1
+                if self.cue.direction > 0:
+                    p.scale(-1, 1)
             if side != self.last_side:
                 self.last_side, self.alt_ms = side, t
             turn = clamp((t - self.alt_ms)*4, 0, 1)

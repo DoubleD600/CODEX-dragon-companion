@@ -1,10 +1,11 @@
-"""Anonymous, stable-only GitHub Releases discovery and verified downloads.
+"""Stable-only GitHub Releases, with a read-only HTTPS fallback for transport errors.
 
 No local settings, machine information or credentials enter these requests.
 This module is also used by the release builder and needs no Qt installation.
 """
 from dataclasses import dataclass
 from hashlib import sha256
+from http.client import HTTPException
 import json
 from pathlib import Path
 import platform
@@ -22,6 +23,11 @@ REPO = "DoubleD600/CODEX-dragon-companion"
 RELEASES = f"https://github.com/{REPO}/releases"
 LATEST = RELEASES + "/latest/download/update.json"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
+MIRROR = "https://8.155.145.125/dragon-companion"
+BACKUP_LATEST = MIRROR + "/latest/update.json"
+BACKUP_API = MIRROR + "/latest/release.json"
+PET_ARCHIVE = re.compile(r"Longlong-([0-9]{1,6}(?:\.[0-9]{1,6}){1,2})-Codex\.zip")
+NETWORK = (OSError, HTTPException, TimeoutError)
 TARGETS = {"windows-x64": "windows-x64.zip", "macos-arm64": "macOS-arm64.dmg",
            "macos-x86_64": "macOS-x86_64.dmg"}
 LABELS = {"windows-x64": "Windows · x64", "macos-arm64": "Mac · Apple 芯片",
@@ -122,6 +128,14 @@ def parse_manifest(data, device, current=__version__):
 
 
 def _secure(url):
+    if url in (BACKUP_LATEST, BACKUP_API):
+        return url
+    if url.startswith(MIRROR + "/download/v"):
+        tag, _, name = url[len(MIRROR + "/download/v"):].partition("/")
+        version_key(tag)
+        if (name in ("update.json", "release.json") or PET_ARCHIVE.fullmatch(name) or
+                any(name==filename(tag, d) for d in TARGETS)):
+            return url
     parsed = urlsplit(url)
     if parsed.scheme != "https" or parsed.netloc.lower() not in HOSTS:
         raise UpdateError("下载地址不属于 GitHub 官方发布服务。")
@@ -130,6 +144,8 @@ def _secure(url):
 
 class Redirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if req.full_url.startswith(MIRROR+"/") or newurl.startswith(MIRROR+"/"):
+            raise UpdateError("备用下载地址不接受重定向。")
         return super().redirect_request(req, fp, code, msg, headers, _secure(newurl))
 
 
@@ -142,7 +158,7 @@ def _open(url):
     opener = build_opener(Redirect, HTTPSHandler(context=ctx))
     req = Request(_secure(url), headers={"User-Agent": "DragonCompanion-Updater",
                                        "Accept": "application/vnd.github+json" if url == API else "*/*"})
-    return opener.open(req, timeout=18)
+    return opener.open(req, timeout=8 if url in (LATEST,API,BACKUP_LATEST,BACKUP_API) else 14)
 
 
 def _json(url):
@@ -150,7 +166,10 @@ def _json(url):
         data = response.read(1024 * 1024 + 1)
     if len(data) > 1024 * 1024:
         raise UpdateError("发布信息过大，请稍后重试。")
-    return json.loads(data.decode("utf-8"))
+    try:
+        return json.loads(data.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise OSError("Unreadable response") from None
 
 
 def _official(data, device, current, manifest=None):
@@ -183,46 +202,107 @@ def _official(data, device, current, manifest=None):
 
 def check(current=__version__, device=None, fetch=_json):
     device = device or target()
+    update = None
     try:
-        data = fetch(LATEST)
-    except HTTPError as error:
-        error.close()
-        if error.code != 404:
-            raise
-        # Only a missing manifest may use the legacy GitHub SHA-256 digest.
-        return _official(fetch(API), device, current)
-    update = parse_manifest(data, device, current)
-    if update is None:
-        return None
-    # Even a numeric test tag cannot get through GitHub's stable-release gate.
-    return _official(fetch(API), device, current, update)
+        try:
+            data = fetch(LATEST)
+        except HTTPError as error:
+            error.close()
+            if error.code != 404:
+                raise
+            return _official(fetch(API), device, current)
+        update = parse_manifest(data, device, current)
+        if update is None:
+            return None
+        return _official(fetch(API), device, current, update)
+    except NETWORK:
+        # A draft, unsigned asset or conflicting hash must not trigger fallback.
+        # If GitHub already gave us an exact release, never switch versions.
+        try:
+            if update is not None:
+                listing = fetch(f"{MIRROR}/download/v{update.version}/release.json")
+                return _official(listing, device, current, update)
+            data = fetch(BACKUP_LATEST)
+            update = parse_manifest(data, device, current)
+            if update is None:
+                return None
+            return _official(fetch(f"{MIRROR}/download/v{update.version}/release.json"), device, current, update)
+        except NETWORK:
+            raise UpdateError("GitHub 和备用站点暂时都连不上，请稍后再试。") from None
+
+
+class BrokenStream(UpdateError):
+    pass
+
+
+def read_asset(url, size, digest, output, progress, cancelled, open_url, source):
+    h = sha256()
+    received, last = 0, -1
+    started = time.monotonic()
+    with open_url(url) as stream:
+        while True:
+            if cancelled.is_set():
+                raise Cancelled("已取消，当前版本照常使用。")
+            if time.monotonic() - started > 900:
+                raise BrokenStream("下载超时，请检查网络后重试。")
+            block = stream.read(256 * 1024)
+            if not block:
+                break
+            received += len(block)
+            if received > size:
+                raise BrokenStream("下载大小与清单不符，已停止。")
+            try:
+                output.write(block)
+            except OSError:
+                raise UpdateError("无法写入下载文件，请检查目录权限和磁盘空间。") from None
+            h.update(block)
+            pct = min(99, received * 100 // size)
+            if pct != last:
+                progress(pct, f"{source} 正在下载 · {pct}%")
+                last = pct
+    if received != size or h.hexdigest() != digest:
+        raise BrokenStream("下载不完整或 SHA-256 不匹配，已丢弃安装包。")
+    if cancelled.is_set():
+        raise Cancelled("已取消下载。")
+
+
+def verified_download(version, name, size, digest, folder, progress, cancelled, open_url=_open):
+    version_key(version)
+    if (not isinstance(name, str) or not (PET_ARCHIVE.fullmatch(name) or
+            any(name == filename(version, d) for d in TARGETS)) or
+            type(size) is not int or not 0 < size <= LIMIT or not re.fullmatch("[0-9a-f]{64}",digest)):
+        raise UpdateError("下载信息不完整。")
+    dest = folder / name
+    for source, base in (("GitHub",RELEASES), ("备用站点",MIRROR)):
+        if cancelled.is_set():
+            raise Cancelled("已取消下载。")
+        url = _secure(f"{base}/download/v{version}/{name}")
+        # Only remove files created in this attempt. Never append to stale bytes.
+        complete = False
+        out = dest.open("xb")
+        try:
+            with out:
+                read_asset(url,size,digest,out,progress,cancelled,open_url,source)
+            complete = True
+            progress(100, f"{source} · 校验通过")
+            return dest
+        except (BrokenStream, *NETWORK) as err:
+            if isinstance(err, HTTPError):
+                err.close()
+            if cancelled.is_set():
+                raise Cancelled("已取消下载。") from None
+            if base == MIRROR:
+                if isinstance(err, BrokenStream):
+                    raise
+                raise UpdateError("两个下载地址均不可用，请稍后重试。") from None
+            progress(0,"GitHub 下载未完成，正在切换到备用站点…")
+        finally:
+            if not complete:
+                dest.unlink(missing_ok=True)
 
 
 def download(release, folder: Path, progress, cancelled, open_url=_open):
     if release.device != target():
         raise UpdateError("设备类型已变化，取消了这次下载。")
-    dest = folder / filename(release.version, release.device)
-    h = sha256()
-    received, last = 0, -1
-    started = time.monotonic()
-    with open_url(release.url) as stream, dest.open("xb") as output:
-        while True:
-            if cancelled.is_set():
-                raise Cancelled("已取消，当前版本照常使用。")
-            if time.monotonic() - started > 900:
-                raise UpdateError("下载超时，请检查网络后重试。")
-            block = stream.read(256 * 1024)
-            if not block:
-                break
-            received += len(block)
-            if received > release.size:
-                raise UpdateError("下载大小与清单不符，已停止。")
-            output.write(block)
-            h.update(block)
-            pct = received * 100 // release.size
-            if pct != last:
-                progress(pct, "正在下载 · " + str(pct) + "%")
-                last = pct
-    if received != release.size or h.hexdigest() != release.digest:
-        raise UpdateError("下载不完整或 SHA-256 不匹配，已丢弃安装包。")
-    return dest
+    return verified_download(release.version, filename(release.version,release.device), release.size,
+                             release.digest, folder, progress, cancelled, open_url)

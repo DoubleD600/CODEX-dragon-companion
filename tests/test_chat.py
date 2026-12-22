@@ -160,6 +160,21 @@ class BubbleTests(unittest.TestCase):
             self.w.handle("chat")
             return c.bubble
 
+    def test_preview_does_not_commit_partial_messages(self):
+        bubble = self.connect()
+        c = self.c
+        c.job_kind = "ask"
+        c.partial.emit(c.cancel, '{"text":"你好{pe')
+        self.assertEqual(bubble.plain, "你好")
+        c.partial.emit(c.cancel, '{"text":"你好{pet}","pose":"hug"}')
+        self.assertEqual(bubble.plain, "你好" + self.w.pet_name)
+        c.cancel.set()
+        c.partial.emit(c.cancel, '{"text":"late')
+        self.assertNotIn("late", bubble.plain)
+        c.done(None, None)
+        self.assertFalse(c.preview_text)
+        self.assertFalse(c.thread.messages)
+
     def test_typing_send_and_reply_in_a_child_widget(self):
         w,c=self.w,self.c
         w.open_chat()

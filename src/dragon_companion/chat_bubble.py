@@ -306,6 +306,8 @@ class ChatBubble(QWidget):
         if self.chat.job_kind == "login":
             self.chat.cancel.set()
         if self.w.mind.action.kind in ("chat", "chat_wait", "plan_limit"):
+            self.w.audio.stop()
+            self.w.routine.cancel()
             self.w.mind.dismiss(self.w.clock())
         if not self.w.quitting and self.w.isVisible() and not self.w.paused:
             self.w.hovered = False
@@ -366,7 +368,7 @@ class ChatBubble(QWidget):
         if c.job_kind in ("login", "logout", "models", "ask") or c.question:
             action = {"login": "我在这里等你。请在浏览器里确认登录。", "logout": "正在退出账号…",
                       "models": "让我看看，有哪些模型可以用…"}
-            return "pending", action.get(c.job_kind, "唔，等我想一想…")
+            return "pending", action.get(c.job_kind, c.preview_text or "…")
         if not c.thread or not c.accounts:
             return "problem", c.status
         if not c.different_owner and 0 <= self.cursor_index < len(c.thread.messages):
@@ -525,7 +527,11 @@ class ChatBubble(QWidget):
         add(menu, "AI 对话", self.enable, c.enabled)
         for k, title in (("dragon_mode", "龙娘模式"), ("scene_ai", "场景即兴 · 使用套餐"),
                          ("tab_complete", "Tab 补全 · 本机")):
+            if k == "dragon_mode" and self.w.persona:
+                add(menu, "自定义人格卡 · 编辑…", lambda: self.w.open_options(2))
+                continue
             add(menu, title, lambda key=k: self.option(key, not c.options[key]), c.options[k])
+        add(menu, "人格与动作…", lambda: self.w.open_options(2))
         if c.enabled:
             models = menu.addMenu("选择模型")
             selected = c.accounts.current.get("model")

@@ -84,7 +84,7 @@ def _fetch(url, data, headers, timeout):
     return client.open(Request(url, data=data, headers=headers), timeout=timeout)
 
 
-def request(url, *, form=None, payload=None, bearer="", cancel=None):
+def request(url, *, form=None, payload=None, bearer="", cancel=None, preview=None):
     if url not in (CONFIG, JWKS, TOKEN, REVOKE, API + "/models", API + "/responses"):
         raise ValueError("Unknown OpenAI endpoint")
     stream = url == API + "/responses"
@@ -105,7 +105,7 @@ def request(url, *, form=None, payload=None, bearer="", cancel=None):
     try:
         with _fetch(url, data, headers, 35 if stream else 12) as response:
             if stream:
-                return read_stream(response, cancel, response.headers.get("x-request-id", ""))
+                return read_stream(response, cancel, response.headers.get("x-request-id", ""), preview)
             if url == REVOKE and response.status == 200:
                 return {}
             raw = response.read(MAX + 1)
@@ -142,14 +142,17 @@ def models(token, cancel):
     return choices
 
 
-def respond(token, model, instructions, messages, cancel):
-    return request(API + "/responses", bearer=token, cancel=cancel, payload={
+def respond(token, model, instructions, messages, cancel, preview=None):
+    return request(API + "/responses", bearer=token, cancel=cancel, preview=preview, payload={
+        "reasoning": {"effort": "low"},
         "model": model, "instructions": instructions, "input": messages, "stream": True, "store": False,
     })
 
 
-def read_stream(fp, cancel, request_id=""):
-    """Discard all deltas unless an explicit response.completed is received."""
+def read_stream(fp, cancel, request_id="", preview=None):
+    """Preview text only. Commit only after response.completed."""
+    next_preview = 0
+    length = 0
     start, total, parts, fields = time.monotonic(), 0, [], []
     while True:
         check(cancel)
@@ -180,6 +183,10 @@ def read_stream(fp, cancel, request_id=""):
             raise Problem("回答没有完成，未保存半条消息。", "incomplete")
         if event in ("response.output_text.delta", "response.refusal.delta") and isinstance(item.get("delta"), str):
             parts.append(item["delta"])
+            length += len(item["delta"])
+            if preview and length <= 8192 and time.monotonic() >= next_preview:
+                preview("".join(parts))
+                next_preview = time.monotonic() + .05
         if event == "response.completed":
             if body.get("error"):
                 raise failure(body, 200, request_id)

@@ -21,3 +21,6 @@ conversation.dat
 dragon-chat*.json
 src/dragon_companion/longlong.dll
 src/dragon_companion/liblonglong.so
+src/dragon_companion/assets/voice/*
+!src/dragon_companion/assets/voice/dragon.bank
+companion-options.dat

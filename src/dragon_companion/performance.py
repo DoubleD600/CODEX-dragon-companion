@@ -3,6 +3,8 @@ All angular targets are in degrees. Integration uses elapsed seconds, so a
 different desktop frame rate does not alter the choreography.
 """
 from math import sin, cos, exp, pi, sqrt, ceil, atan2, degrees, hypot
+from dataclasses import replace
+from .choreography import smooth
 from .motion import clamp
 from .quota import EMPTY_POSES
 from .surface import channels
@@ -22,11 +24,6 @@ def reach(pose,side,t,age):
     dx,dy=side*x-102*UNIT,y-(17+(909-168)*UNIT)
     angle=(52.82-degrees(atan2(dy,dx)))/96
     return clamp(angle,-1,1),clamp((32-hypot(dx,dy))/10.6,0,1)
-
-
-def smooth(v):
-    v=clamp(v,0.,1.)
-    return v*v*(3-2*v)
 
 
 def turn_path(age):
@@ -50,6 +47,9 @@ def nearest(position,goal):
 
 
 def angle_target(pose,age,gaze):
+    if pose=="twirl":
+        return (161*smooth(age/1.35) - 190*smooth((age-1.53)/1.49)
+                + 29*smooth((age-3.02)/.5))
     if pose in ("turn","drool_turn","reverse","drool_reverse"):
         return (-1 if pose.endswith("reverse") else 1)*turn_path(age)
     if pose in ("sulk","back","drool_back"):
@@ -109,14 +109,27 @@ class Performer:
         self.dynamics[name]=(result,f*(v*(c-k*b)-w*w*y*b))
         return clamp(result,-1,1)
 
-    def drive(self,q,pose,t,age,blink,voice,pressed,swing=0,reduced=False,snap=False,manual=None):
+    def drive(self,q,pose,t,age,blink,voice,pressed,swing=0,reduced=False,snap=False,manual=None,cue=None):
         dry=pose in EMPTY_POSES
         dt=t-self.time if self.time is not None else 0.
         self.time=t
         if dt<0 or dt>.5 or snap or reduced:
             dt=0.
             self.dynamics.clear()
+        active = cue and cue.pose == pose and manual is None and not reduced and not dry
+        controls = cue.controls if active else {}
+        weight = cue.weight(age) if active else 0.
+        def adjust(key, original):
+            return original + weight*(controls.get(key, original)-original)
+        if controls:
+            q = replace(q, gaze_x=adjust("gaze_x",q.gaze_x), gaze_y=adjust("gaze_y",q.gaze_y),
+                        tail=adjust("tail",q.tail/28)*28)
         target=angle_target(pose,age,q.gaze_x)
+        if active and pose=="flight":
+            target = -90*cue.direction * smooth(age/.82) * smooth((cue.seconds-age-.06)/.86)
+        elif "heading" in controls and pose not in ("turn","reverse","twirl"):
+            duration = .4 + abs(controls["heading"])/154
+            target = controls["heading"] * smooth(age/duration) * smooth((cue.seconds-age)/duration)
         if manual is not None:
             target=manual
         elif dt:
@@ -135,7 +148,7 @@ class Performer:
         phase=turn%360.
         visibility=1-smooth((min(phase,360-phase)-28)/65)
         body=clamp(.58*q.body-1.44*yaw_speed,-7.5,7.5)
-        head=clamp(.72*q.head+1.25*yaw_speed,-13,13)
+        head=clamp(adjust("tilt",.72*q.head)+1.25*yaw_speed,-13,13)
         if dt:
             jerk=clamp((head-self.head)/dt/125.,-1.,1.)
             tilt=clamp((body-self.lean)/dt/82.,-1.,1.)
@@ -161,12 +174,18 @@ class Performer:
         hem=osc("lace",-.56*air+.34*tilt-.12*bounce+.06*sin(t*2.42),12.5,.50)
         hem2=osc("lace2",-.42*air+.32*tilt+.16*bounce+.57*hem,10.5,.54)
         beat=q.wing*(.047 if pose=="wing" else .032)+bounce*.33
+        if "wings" in controls:
+            beat = (1-weight)*beat + weight*controls["wings"]*sin(13.6*age)
         wing=osc("wing",beat-.20*yaw_speed,20.5,.54)
         other=osc("other",beat+.20*yaw_speed+.06*sin(t*3.),19,.55)
         expression=channels(q,pose,t,age,blink,voice,pressed)
         smile=expression["happy"]
-        if pose in ("pat","wing","wake","tea","flick","stretch","full","cloud"):
+        if pose in ("pat","wing","wake","tea","flick","stretch","full","cloud","flight","flutter","bounce","bow"):
             smile=.74+.12*sin(3*t)
+        if pose=="bow":
+            eyes = smooth((age-.3)/.36)*smooth((1.55-age)/.38)
+            for key in ("lidL","lidR"):
+                expression[key] = max(expression[key], eyes)
         sparkle=0.
         if pose in ("proud","snack","wake","wing","gift"):
             sparkle=(.86+.14*sin(10*t))*smooth(age/.21)*(1-smooth((age-1.4)/.36))
@@ -187,7 +206,7 @@ class Performer:
         left_arm=right_arm=.029*sin(t*2.15)
         if pose in ("wave","wink","delegate","wake"):
             left_arm=.82+.18*sin(t*9.4)
-        elif pose in ("done","proud","stretch","wing"):
+        elif pose in ("done","proud","stretch","wing","bounce","flutter","flight"):
             left_arm=.77+.19*sin(t*6)
             right_arm=.79+.19*sin(t*6+.56)
         elif pose=="empty_pat":
@@ -208,8 +227,8 @@ class Performer:
                     "pat","pet","hug","forgive","full","yawn","tea","snack","bowl","share","gift"):
             left_arm,fold_l=reach(pose,1,t,age)
             right_arm,fold_r=reach(pose,-1,t,age)
-        left_arm=self.spring("arm_l",left_arm*visibility,21,.75,dt)
-        right_arm=self.spring("arm_r",right_arm*visibility,21,.75,dt)
+        left_arm=self.spring("arm_l",adjust("left_arm",left_arm)*visibility,21,.75,dt)
+        right_arm=self.spring("arm_r",adjust("right_arm",right_arm)*visibility,21,.75,dt)
         step=osc("foot",min(speed,1.)*.85*sin(turn*pi/90)+q.kick*.018,20,.72)
         return dict(ParamTurn=360. if phase==0. and turn>0 else phase,ParamBreath=.5+steady*.35*sin(t*2.32),
                     ParamAngleX=clamp(q.gaze_x*12*visibility-6*yaw_speed,-23,23),
@@ -219,7 +238,7 @@ class Performer:
                     ParamEyeLOpen=1-expression["lidR"],ParamEyeROpen=1-expression["lidL"],
                     ParamEyeLSmile=smile,ParamEyeRSmile=smile,
                     ParamMouthOpenY=min(1,mouth),ParamMouthForm=smile-.88*expression["pout"],
-                    ParamCheek=max(expression["blush"],.75*dry,.48*sparkle),ParamBrow=.97 if pose in ("hot","huff") else .75*fluster-.51*smile,
+                    ParamCheek=adjust("blush",max(expression["blush"],.75*dry,.48*sparkle)),ParamBrow=.97 if pose in ("hot","huff") else .75*fluster-.51*smile,
                     ParamShine=sparkle,
                     ParamDepleted=float(dry),ParamDrip=steady*sin(4.2*t),
                     ParamDab=dab(age) if pose=="wipe" else 0.,

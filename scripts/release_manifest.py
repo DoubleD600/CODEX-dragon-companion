@@ -80,7 +80,9 @@ def assemble(folder, out, tag):
                             "sha256": actual, "bytes": path.stat().st_size}
     meta = {"schema": 1, "product": "DragonCompanion", "version": VERSION, "tag": tag,
             "channel": "stable", "prerelease": False, "changelog": notes(),
-            "release": f"{RELEASES}/tag/{tag}", "platforms": packages}
+            "release": f"{RELEASES}/tag/{tag}", "platforms": packages,
+            "companion": {"name": COMPANION, "bytes": (folder / COMPANION).stat().st_size,
+                          "url": f"{RELEASES}/download/{tag}/{COMPANION}", "sha256": COMPANION_HASH}}
     for device in TARGETS:
         if parse_manifest(meta, device, "0.0.0").version != VERSION:
             raise ValueError("Client did not accept the release")

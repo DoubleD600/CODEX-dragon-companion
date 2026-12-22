@@ -85,6 +85,37 @@ def goal(pose, t, age, gaze, pressed=0, swing=0, reduced=False):
         if pose == "dry_feed":
             q.head *= .45
             q.nod -= 6 * jump
+    elif pose in ("flight", "flutter"):
+        # Compress before takeoff. The body rises a little after each downstroke.
+        flap = sin(13.6 * age)
+        air = clamp((age-.13)*2.3, 0, 1)
+        q.wing = (28 if pose == "flight" else 23) * flap * air
+        q.lift = air * (7.6 + 2.3 * sin(13.6 * age - 1.2)) - 4.3 * sin(pi*clamp(age/.36, 0, 1))
+        q.nod = -2.4 + 1.1 * flap
+        q.hair += 6 * sin(6.8 * age)
+        q.kick = 13 * sin(6.8 * age - .3)
+        q.tail = -14 + 11 * sin(6.8 * age - 1)
+        q.left, q.right = -28, -26
+    elif pose == "bow":
+        amount = sin(pi*clamp((age-.14)/1.66, 0, 1))**2
+        q.head *= .38
+        q.nod, q.gaze_y = 9*amount, .77*amount
+        q.wing, q.lift = -10*amount, -6.5*amount
+        q.left = q.right = -13*amount
+        q.tail -= 11 * amount
+    elif pose == "bounce":
+        for start, height in ((0, 12), (.65, 8), (1.17, 3)):
+            phase = age-start
+            if 0 <= phase < .61:
+                q.lift += (height * sin(pi*clamp((phase-.1)/.4, 0, 1))
+                           - .32*height*sin(pi*clamp(phase/.14, 0, 1))
+                           - .26*height*sin(pi*clamp((phase-.47)/.14, 0, 1)))
+        q.wing, q.tail = -1.6*q.lift, 12*sin(9*age)
+        q.head, q.kick = -6*sin(5*age), q.lift
+    elif pose == "twirl":
+        q.head, q.body, q.gaze_x = -6*sin(2.3*age), -4*sin(2*age), .7*cos(2.8*age)
+        q.lift += 4*sin(pi*clamp(age/1.5,0,1))
+        q.tail, q.wing = 17*sin(4*age), 13*sin(6*age)
     elif pose in ("read", "write", "run", "test", "draw", "compact"):
         q.gaze_x = .57 * sin(t * 3.75) + gx * .29
         q.gaze_y = .8 + .2 * gy

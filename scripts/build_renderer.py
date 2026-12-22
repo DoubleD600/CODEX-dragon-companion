@@ -12,7 +12,8 @@ PKG = ROOT / "src" / "dragon_companion"
 def build():
     source = PKG / "puppet.c"
     lib = ROOT / "vendor" / "purism"
-    group = [str(source), str(PKG / "stage.c"), *map(str, sorted((lib / "src").glob("*.c")))]
+    group = [str(source), str(PKG / "stage.c"), str(PKG / "chatter.c"),
+             *map(str, sorted((lib / "src").glob("*.c")))]
     if os.name == "nt":
         group.append(str(PKG / "voice.c"))
     artifact = PKG / ("longlong.dll" if os.name == "nt" else "liblonglong.so")

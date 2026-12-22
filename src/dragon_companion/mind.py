@@ -10,7 +10,8 @@ from .playtime import ANSWERS, GAMES, LENGTH, OUTCOMES, bite
 from .quota import EMPTY_POSES, Quota
 
 WORK = frozenset("think read write run test draw search delegate compact ask oops".split())
-REST = ("hum", "angling", "look", "stretch", "airmail", "tea", "wink", "soap", "peek", "turn", "sneeze", "yawn")
+REST = ("hum", "angling", "look", "flutter", "stretch", "airmail", "tea", "wink", "bounce",
+        "soap", "peek", "turn", "sneeze", "twirl", "yawn")
 TEASING = ("horn", "boop", "tail", "wing", "body", "flick", "tease")
 LABELS = {"manage":"管理用量", "chat":"查看对话", "reel":"收线！", "retrieve":"接住它", "burst":"戳一个", "cool":"递冰袋", "tease":"再逗她",
           "angling":"再甩一竿", "soap":"再吹一串", "airmail":"再飞一趟", "snooze": "等十分钟", "feed": "喂点心", "share": "分一半", "rain": "下场雨", "pat": "摸摸头",

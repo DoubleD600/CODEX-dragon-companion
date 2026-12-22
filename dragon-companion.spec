@@ -1,5 +1,6 @@
 from pathlib import Path
 import platform
+import os
 import runpy
 import sys
 root = Path(SPECPATH)
@@ -13,9 +14,20 @@ data = [(str(file), str(Path('dragon_companion/assets') / file.parent.relative_t
         ((file.is_relative_to(assets / 'models' / 'Longlong') and file.suffix in ('.png','.moc3','.json')) or
          (not file.is_relative_to(assets / 'models') and
           file.suffix in ('.png','.ico','.svg','.md','.txt','.ttf','.webp')))]
+bank = assets / 'voice' / 'dragon.bank'
+if bank.is_symlink() or not bank.is_file():
+    raise FileNotFoundError("Missing offline recording bank")
+data.append((str(bank), 'dragon_companion/assets/voice'))
+if mac:
+    data.append((str(root / 'docs/media/codex-pet.webp'), 'docs/media'))
+if sys.platform == 'win32' and os.getenv('DRAGON_WINDOWS_TRIAL') == '1':
+    flag = root / 'build' / 'win31' / 'trial.flag'
+    flag.parent.mkdir(parents=True, exist_ok=True)
+    flag.write_text('trial-3.1\n', encoding='utf8')
+    data.append((str(flag), 'dragon_companion/assets'))
 a = Analysis([str(root / 'launcher.py')], pathex=[str(root / 'src')],
     binaries=[(str(rig), 'dragon_companion')], datas=data,
-    hiddenimports=[], hookspath=[], hooksconfig={}, runtime_hooks=[],
+    hiddenimports=['_miniaudio', '_cffi_backend'], hookspath=[], hooksconfig={}, runtime_hooks=[],
     excludes=['tkinter', 'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtOpenGL',
               'numpy', 'live2d', 'OpenGL', 'PIL', 'imageio_ffmpeg'], noarchive=False)
 if sys.platform == 'win32':

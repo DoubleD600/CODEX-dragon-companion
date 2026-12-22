@@ -21,6 +21,8 @@ typedef struct {
     csmVector2 size, center;
     float scale;
     Vertex *scratch;
+    unsigned short *visible;
+    int *offsets, atlas_dim;
 } Stage;
 
 static void *reserve_aligned(void **keep,size_t size) {
@@ -30,7 +32,7 @@ static void *reserve_aligned(void **keep,size_t size) {
 LLAPI void ll_close(Stage *s) {
     if(!s)return;
     free(s->raw_moc); free(s->raw_instance); free(s->index);
-    free(s->scratch); free(s);
+    free(s->scratch); free(s->visible); free(s->offsets); free(s);
 }
 LLAPI Stage *ll_open(const unsigned char *bytes, unsigned length) {
     if(!bytes || length < 1984 || length > 128u*1024*1024 || memcmp(bytes,"MOC3",4))return NULL;
@@ -178,6 +180,54 @@ static void triangle(Pixel *frame,uint8_t *hit,int w,int h,const Pixel *atlas,in
         }
     }
 }
+/* UVs and the atlas are immutable for the lifetime of a mip level. Exclude
+   empty space around hand-painted shapes once, including a generous border
+   for bilinear reads. Positions, depth order and opacity are still live. */
+static int build_spans(Stage *s,const Pixel **tex,int num,int dim) {
+    const csmModel *m=s->m;
+    const int *ti=csmGetDrawableTextureIndices(m), *nv=csmGetDrawableVertexCounts(m);
+    const int *nt=csmGetDrawableIndexCounts(m);
+    const unsigned short **tri=csmGetDrawableIndices(m);
+    const csmVector2 **uv=csmGetDrawableVertexUvs(m);
+    int capacity=0;
+    for(int i=0;i<s->count;i++){
+        if(nt[i]<0 || nt[i]%3 || nt[i]>10000000-capacity)return 0;
+        capacity+=nt[i];
+    }
+    if(!s->visible)s->visible=(unsigned short*)malloc(sizeof(unsigned short)*capacity);
+    if(!s->offsets)s->offsets=(int*)malloc(sizeof(int)*(s->count+1));
+    if(!s->visible || !s->offsets)return 0;
+    int used=0;
+    s->atlas_dim=0;
+    for(int i=0;i<s->count;i++){
+        if(ti[i]<0 || ti[i]>=num || !tex[ti[i]])return 0;
+        const Pixel *atlas=tex[ti[i]];
+        s->offsets[i]=used;
+        for(int k=nt[i]-3;k>=0;k-=3) {
+            int left=dim,top=dim,right=0,bottom=0;
+            for(int n=0;n<3;n++){
+                int index=tri[i][k+n];
+                if(index>=nv[i])return 0;
+                csmVector2 p=uv[i][index];
+                if(!(p.X>=0 && p.X<=1 && p.Y>=0 && p.Y<=1))return 0;
+                int x=(int)(p.X*dim), y=(int)((1-p.Y)*dim);
+                left=imin(left,x-2); right=imax(right,x+2);
+                top=imin(top,y-2); bottom=imax(bottom,y+2);
+            }
+            int visible=0;
+            for(int y=imax(top,0);!visible && y<=imin(bottom,dim-1);y++)
+                for(int x=imax(left,0);x<=imin(right,dim-1);x++)
+                    if(atlas[y*dim+x]>>24){visible=1;break;}
+            if(visible){
+                memcpy(s->visible+used,tri[i]+k,3*sizeof(unsigned short));
+                used+=3;
+            }
+        }
+    }
+    s->offsets[s->count]=used;
+    s->atlas_dim=dim;
+    return 1;
+}
 LLAPI int ll_render(Stage *s,const Pixel **tex,int num,int dim,Pixel *frame,uint8_t *hit,int w,int h){
     if(!s||!tex||!frame||!hit||w<1||h<1||w>4096||h>4096||dim<4||dim>8192)return 0;
     memset(frame,0,w*h*4u);memset(hit,0,w*h);
@@ -185,8 +235,7 @@ LLAPI int ll_render(Stage *s,const Pixel **tex,int num,int dim,Pixel *frame,uint
     const csmModel *m=s->m;
     const float *alphas=csmGetDrawableOpacities(m);
     const int *ti=csmGetDrawableTextureIndices(m),*nv=csmGetDrawableVertexCounts(m);
-    const int *nt=csmGetDrawableIndexCounts(m);
-    const unsigned short **tri=csmGetDrawableIndices(m);
+    if(s->atlas_dim!=dim && !build_spans(s,tex,num,dim))return 0;
     const csmVector2 **xy=csmGetDrawableVertexPositions(m),**uv=csmGetDrawableVertexUvs(m);
     Vertex *v=s->scratch;
     for(int z=s->count-1;z>=0;--z){
@@ -199,9 +248,8 @@ LLAPI int ll_render(Stage *s,const Pixel **tex,int num,int dim,Pixel *frame,uint
             v[k].y=(s->center.Y-xy[i][k].Y*s->scale)*yf;
             v[k].u=uv[i][k].X*dim-.5f;v[k].v=(1.f-uv[i][k].Y)*dim-.5f;
         }
-        for(int k=nt[i]-3;k>=0;k-=3){
-            unsigned j=tri[i][k],l=tri[i][k+1],r=tri[i][k+2];
-            if(j>=(unsigned)nv[i]||l>=(unsigned)nv[i]||r>=(unsigned)nv[i])return 0;
+        for(int k=s->offsets[i];k<s->offsets[i+1];k+=3){
+            unsigned j=s->visible[k],l=s->visible[k+1],r=s->visible[k+2];
             triangle(frame,hit,w,h,atlas,dim,v+j,v+l,v+r,a,i+1);
         }
     }

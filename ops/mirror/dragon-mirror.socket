@@ -1,0 +1,12 @@
+[Unit]
+Description=Wake the Dragon Companion mirror on a local nginx request
+
+[Socket]
+ListenStream=/run/dragon-mirror.sock
+SocketUser=www-data
+SocketMode=0600
+Backlog=16
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

@@ -65,8 +65,10 @@ class Releases(unittest.TestCase):
         def fallback(code):
             return Mock(side_effect=[HTTPError(u.LATEST, code, "missing", None, None), api()])
         self.assertEqual(u.check("1.2.3", DEVICE, fallback(404)).device, DEVICE)
-        with self.assertRaises(HTTPError):
-            u.check("1.2.3", DEVICE, fallback(403))
+        limited = Mock(side_effect=[HTTPError(u.LATEST, 403, "rate limited", None, None), manifest(), api()])
+        self.assertEqual(u.check("1.2.3", DEVICE, limited).device, DEVICE)
+        self.assertEqual([c.args[0] for c in limited.call_args_list],
+                         [u.LATEST, u.BACKUP_LATEST, f"{u.MIRROR}/download/v{VERSION}/release.json"])
         incomplete = api()
         incomplete["assets"][0]["digest"] = ""
         with self.assertRaises(u.UpdateError):

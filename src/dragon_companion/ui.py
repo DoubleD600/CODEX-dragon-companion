@@ -11,8 +11,9 @@ from PySide6.QtGui import QCursor, QFont, QFontDatabase, QIcon, QPainter
 from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon, QToolTip, QWidget
 
 from . import menus
-from .audio import Audio
+from . import speech
 from .breaks import Breaks, idle_seconds
+from .choreography import Routine, plan
 from .identity import nickname
 from .layout import arrange
 from .ledge import Perch, BOTTOM, side_for, draw_grip
@@ -62,7 +63,7 @@ class SnapshotWorker(QRunnable):
 
 
 class PetWindow(QWidget):
-    voice_failed = Signal()
+    voice_failed = Signal(str)
 
     def __init__(self, settings, provider, desktop, prefs_path=None):
         super().__init__()
@@ -83,10 +84,20 @@ class PetWindow(QWidget):
         self.setMouseTracking(True)
         self.zoom = clamp(prefs.get("scale", settings.scale), .7, 1.8)
         self.reduced = prefs.get("reduced_motion", settings.reduced_motion)
-        self.sound = prefs.get("sound", settings.sound)
-        self.tts = prefs.get("tts", settings.tts)
-        self.voice_failed.connect(self.mute_unavailable_voice)
-        self.audio = Audio(failed=self.voice_failed.emit)
+        legacy = ("tts" if prefs.get("tts", settings.tts) else "cue" if prefs.get("sound", settings.sound) else "off")
+        self.voice = speech.options(prefs.get("audio"), legacy)
+        self.private_path = prefs_path.with_name("companion-options.dat") if prefs_path else None
+        self.private_error = False
+        try:
+            self.persona, self.profiles = speech.load_private(self.private_path)
+        except (OSError, ValueError, RecursionError):
+            self.persona, self.profiles, self.private_error = "", {}, True
+            if self.voice["mode"] == "tts":
+                self.voice["mode"] = "off"
+        self.voice_failed.connect(self.speech_error)
+        self.last_voice_error = ""
+        self.audio = speech.Speech(failed=self.voice_failed.emit)
+        self.last_tick_text = ""
         self.dock = prefs.get("dock", True)
         self.expanded = self.hovered = self.on_sprite = False
         self.leave_at = self.enters = None
@@ -120,6 +131,11 @@ class PetWindow(QWidget):
             if hasattr(self.provider, "set_focus"):
                 self.provider.set_focus(self.mind.scope, self.mind.key)
         self.rig = Rig(skin=prefs.get("skin", settings.skin))
+        self.rig.fine = prefs.get("fine", False)
+        self.routine = Routine(self)
+        self.options_dialog = None
+        self.pet_install = None
+        self.allow_move = prefs.get("allow_move", True)
         self.scrub = None
         self.return_at = self.spin_start = 0
         self.rig.friend = prefs.get("friend", False)
@@ -171,12 +187,23 @@ class PetWindow(QWidget):
         return self.fonts[key]
 
     def save(self):
-        save_prefs(self.prefs_path, dict(scale=round(self.zoom, 3), sound=self.sound, reduced_motion=self.reduced,
-                   pet_name=self.pet_name, tts=self.tts,
+        save_prefs(self.prefs_path, dict(scale=round(self.zoom, 3), audio=speech.options(self.voice),
+                   reduced_motion=self.reduced, pet_name=self.pet_name,
                    chatter=self.mind.level, x=self.anchor.x(), y=self.anchor.y(), scope=self.mind.scope,
                    key=self.mind.key, dock=self.dock, skin=self.rig.skin,
-                   friend=self.rig.friend, costume=self.rig.costume,
-                   dock_hint=self.dock_hint, **self.breaks.save(), **self.chat_options))
+                   friend=self.rig.friend, costume=self.rig.costume, fine=self.rig.fine,
+                   dock_hint=self.dock_hint, allow_move=self.allow_move, **self.breaks.save(), **self.chat_options))
+
+    def open_options(self, page=0):
+        from .options import Options
+        if self.options_dialog is None:
+            dialog = self.options_dialog = Options(self)
+            dialog.finished.connect(lambda *_: setattr(self, "options_dialog", None))
+        dialog = self.options_dialog
+        dialog.pages.setCurrentIndex(page)
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
 
     def prepare_chat(self):
         if not self.preview and self.chat is None:
@@ -220,13 +247,42 @@ class PetWindow(QWidget):
         self.save()
         self.show_pet()
 
-    def mute_unavailable_voice(self):
-        if self.tts and not self.quitting:
-            self.tts = False
-            self.save()
-            self.mind.play("peek", self.clock(), "voice", priority=4,
-                           text="没找到可用的本机语音，我先用气泡说话。")
-            self.update()
+    @property
+    def sound(self):
+        return self.voice["mode"] == "cue"
+
+    @property
+    def tts(self):
+        return self.voice["mode"] == "tts"
+
+    def speech_error(self, message):
+        if self.quitting:
+            return
+        if self.options_dialog:
+            self.options_dialog.feedback(message)
+        elif self.last_voice_error != message and self.tray.isVisible():
+            self.tray.showMessage(self.pet_name+" · 声音", message, QSystemTrayIcon.Information, 4000)
+        self.last_voice_error = message
+
+    def say_reply(self, text):
+        self.audio.say(text, self.voice, self.profiles, cue="done")
+
+    def on_line(self):
+        beat = self.mind.action
+        if self.last_tick_pose is beat and self.last_tick_text == beat.text:
+            return
+        self.last_tick_pose, self.last_tick_text = beat, beat.text
+        if self.mind.in_chat or self.audio.preview:
+            return
+        if self.sound and beat.priority == 2 and beat.text and beat.text != "…":
+            key = ("oops" if beat.pose in ("oops", "ask", "drool") else
+                   "break" if beat.kind == "break" else "done")
+            self.audio.say(key, self.voice, self.profiles, cue=key)
+        elif self.voice["mode"] in ("local", "babble", "tts"):
+            if self.speaking() and not self.mind.focus_until and beat.text != "…":
+                self.audio.say(beat.text, self.voice, self.profiles, beat=beat, name=self.pet_name)
+            elif beat.kind != "idle" or beat.text == "…":
+                self.audio.stop()
 
     def default_position(self):
         area = QApplication.primaryScreen().availableGeometry()
@@ -248,6 +304,7 @@ class PetWindow(QWidget):
             self.refresh()
 
     def reset_position(self):
+        self.routine.cancel()
         self.anchor = self.default_position()
         self.perch.clear()
         self.show_pet()
@@ -271,6 +328,8 @@ class PetWindow(QWidget):
         if not self.updates.allow_exit():
             return
         self.quitting = True
+        if self.pet_install:
+            self.pet_install.cancel.set()
         if self.chat:
             self.chat.stop()
         self.timer.stop()
@@ -302,6 +361,7 @@ class PetWindow(QWidget):
             self.audio.stop()
         if hasattr(self,"rig"):
             self.scrub = self.rig.manual = None
+            self.routine.cancel()
         super().hideEvent(event)
 
     def showEvent(self, event):
@@ -361,7 +421,7 @@ class PetWindow(QWidget):
             return
         self.mind.ingest(snapshot, self.clock(), time.time())
         self.page = min(self.page, max(0, (len(self.mind.tasks) - 1) // PAGE))
-        if not self.reduced or self.expanded or self.hovered or self.speaking():
+        if self.expanded or self.hovered or self.speaking():
             self.update()
 
     def set_focus(self, scope, key):
@@ -429,11 +489,17 @@ class PetWindow(QWidget):
         self.update()
 
     def toggle(self, key):
-        setattr(self, key, not getattr(self, key))
+        if key in ("tts", "sound"):
+            self.audio.stop()
+            self.voice["mode"] = "off" if getattr(self,key) else ("cue" if key=="sound" else "tts")
+            if key=="tts" and self.tts:
+                self.voice["provider"] = "system"
+        else:
+            setattr(self, key, not getattr(self, key))
         if key == "reduced":
             self.mind.reduced = self.reduced
         if key == "sound" and self.sound:
-            self.audio.effect("cloud")
+            self.audio.say("cloud", self.voice, self.profiles, cue="cloud")
         if key == "tts":
             if self.tts:
                 self.stop_showcase()
@@ -486,6 +552,7 @@ class PetWindow(QWidget):
         self.show_pet()
 
     def stop_showcase(self):
+        self.routine.cancel()
         if self.theater:
             self.theater = False
             self.mind.dismiss(self.clock())
@@ -528,9 +595,17 @@ class PetWindow(QWidget):
             self.rig.motion.pose = ""
         if cmd in ("angling","airmail","soap","sneeze","huff","hot"):
             self.rig.motion.pose = ""
-        self.mind.touch(cmd, self.clock())
+        if cmd in ("fly_left", "fly_right", "bow", "bounce", "flutter", "twirl") and not self.mind.quota.empty:
+            now, m = self.clock(), self.mind
+            m.last_touch, m.asleep, m.manual_nap = now, False, False
+            pose = "flight" if cmd.startswith("fly_") else cmd
+            steps = plan([dict(pose=pose, direction=cmd[4:], distance=300)], allow_move=not self.reduced)
+            m.play(steps[0].pose, now, priority=3, seconds=steps[0].seconds+.6)
+            self.routine.start(m.action, steps, now)
+        else:
+            self.mind.touch(cmd, self.clock())
         if self.sound:
-            self.audio.effect(cmd)
+            self.audio.say(cmd, self.voice, self.profiles, cue=cmd)
         self.ensure_geometry()
         self.update()
 
@@ -610,6 +685,12 @@ class PetWindow(QWidget):
             self.paused = True
             return
         now = self.clock()
+        # A non-activating Cocoa panel can miss a modifier transition and
+        # coalesce drag samples. Only query hardware during a left drag.
+        if (sys.platform == "darwin" and self.frame_time is None
+                and (self.scrub is not None or self.press_point is not None)
+                and QApplication.mouseButtons() & Qt.MouseButton.LeftButton):
+            self.track_turn(QPointF(QCursor.pos()))
         if self.scrub is None and self.rig.manual is not None and now>=self.return_at:
             # Let a fast drag catch up, counting completed turns on screen
             # instead of cursor distance. Don't displace a pending work alert.
@@ -632,17 +713,9 @@ class PetWindow(QWidget):
             self.act("rub" if self.press_zone == "head" else "hug")
         if self.theater and self.mind.action.until <= now:
             self.next_pose()
+        self.routine.advance(now)
         self.mind.tick(now, time.time())
-        if self.last_tick_pose is not self.mind.action:
-            self.last_tick_pose = self.mind.action
-            if self.tts:
-                if self.speaking() and not self.mind.focus_until and not self.mind.in_chat:
-                    self.audio.announce(self.mind.action)
-                else:
-                    self.audio.stop()
-            if self.sound and self.mind.action.priority == 2 and self.mind.action.text:
-                self.audio.effect("oops" if self.mind.action.pose in ("oops", "ask", "drool") else
-                           "break" if self.mind.action.kind == "break" else "done")
+        self.on_line()
         menu_open = self.menu.isVisible() or self.focus_menu.isVisible() or self.scrub is not None
         on_control = ((self.hovered and self.box.bar.adjusted(-6, -12, 6, 12).contains(self.pointer)) or
                       (self.expanded and self.box.panel.adjusted(-14, -12, 14, 12).contains(self.pointer)) or
@@ -691,9 +764,13 @@ class PetWindow(QWidget):
         if self.cursor().shape() != shape:
             self.setCursor(shape)
         turn = self.rig.performer
-        moving = turn and (abs(turn.velocity) > 3 or self.scrub is not None)
-        interval = (100 if self.reduced and not inside else 22 if moving else 25 if self.dragging or self.on_sprite else
-                    70 if self.mind.asleep or parked else 42 if self.current_state() in ("idle","drool") else 33)
+        moving = (turn and (abs(turn.velocity) > 3 or self.scrub is not None)) or self.current_state()=="flight"
+        blinking = -.09 <= now - self.rig.motion.blink_at <= .22
+        resting = self.current_state() in ("idle", "drool", "sleep") and not self.speaking()
+        interval = (100 if self.reduced and not inside else 22 if moving else
+                    25 if self.dragging or self.on_sprite or self.press_point is not None else
+                    33 if blinking or self.hovered or self.mind.in_chat else
+                    104 if self.mind.asleep or parked else 62 if resting else 33)
         if self.timer.interval() != interval:
             self.timer.setInterval(interval)
         # A still pose at rest has no changing pixels. Keep checking for
@@ -727,7 +804,7 @@ class PetWindow(QWidget):
         talking = (self.mind.in_chat and a.kind == "chat") or (not self.mind.in_chat and self.speaking())
         self.rig.paint(p, pose, now, self.gaze(), speaking=now - a.since if talking else -1,
                        pressed=pressed, swing=self.speed if self.dragging else 0, reduced=self.reduced,
-                       kind=a.kind if now < a.until else "")
+                       kind=a.kind if now < a.until else "", viseme=self.audio.viseme())
         p.restore()
         if self.perch.fade:
             p.save()
@@ -766,6 +843,39 @@ class PetWindow(QWidget):
     def mouseDoubleClickEvent(self, event):
         self.mousePressEvent(event)
 
+    def track_turn(self, pos, event=None):
+        if self.scrub is None:
+            if self.press_point is None:
+                return False
+            flags = event.modifiers() if event is not None else Qt.KeyboardModifier.NoModifier
+            if not (flags | QApplication.queryKeyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier:
+                return False
+            if not self.rig.live:
+                self.press_point = self.drag_anchor = self.press_zone = None
+                self.dragging = self.held = False
+                self.mind.play("peek", self.clock(), "turn_hint", priority=3,
+                               text="右键打开「选项」，换上 Live2D 就能转身啦。")
+                self.update()
+                return True
+            # Latch until release, even when the user lets go of Shift first.
+            self.scrub = (self.press_point.x(), self.rig.performer.turn)
+            if self.dragging:
+                self.anchor = QPoint(self.drag_anchor)
+            self.press_point = self.drag_anchor = self.press_zone = None
+            self.held = self.dragging = False
+            self.perch.clear()
+            self.spin_start = self.scrub[1]
+            self.mind.last_touch = self.clock()
+            if self.mind.action.priority != 2:
+                self.mind.dismiss(self.clock())
+            self.hovered = self.expanded = False
+            self.timer.setInterval(22)
+        start, angle = self.scrub
+        self.rig.manual = angle - (pos.x() - start) * 1.15 / self.scale
+        if event is not None:
+            self.update()
+        return True
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.RightButton:
             self.menu.popup(event.globalPosition().toPoint())
@@ -788,15 +898,6 @@ class PetWindow(QWidget):
         if zone in ("reel","retrieve","burst"):
             self.act(zone)
             return
-        if self.rig.live and event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
-            self.scrub = (event.globalPosition().x(),self.rig.performer.turn)
-            self.spin_start = self.rig.manual = self.scrub[1]
-            self.mind.last_touch = self.clock()
-            if self.mind.action.priority != 2:
-                self.mind.dismiss(self.clock())
-            self.hovered = self.expanded = False
-            self.update()
-            return
         self.rig.manual = None
         self.press_point = self.last_move = event.globalPosition()
         self.last_drag_at = self.pressed_at = self.clock()
@@ -809,15 +910,13 @@ class PetWindow(QWidget):
         self.held = self.dragging = False
         self.speed = self.rub_dist = self.direction = 0
         self.turn_x = self.press_point.x()
+        self.track_turn(self.press_point, event)
         self.update()
 
     def mouseMoveEvent(self, event):
         pos = event.globalPosition()
-        if self.scrub is not None:
-            start, angle = self.scrub
-            dx=(pos.x()-start)/self.scale
-            self.rig.manual = angle - dx*1.15
-            self.update()
+        if self.track_turn(pos, event):
+            return
         elif self.resize_origin:
             origin, scale = self.resize_origin
             delta = pos - origin
@@ -849,6 +948,7 @@ class PetWindow(QWidget):
     def mouseReleaseEvent(self, event):
         if event.button() != Qt.MouseButton.LeftButton:
             return
+        self.track_turn(event.globalPosition(), event)
         if self.scrub is not None:
             self.scrub = None
             self.return_at = self.clock()+.58

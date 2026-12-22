@@ -9,10 +9,12 @@ from pathlib import Path
 from .config import Settings, config_directory
 from .desktop import DesktopAdapter
 from .providers import make_provider
-from . import __version__
+from . import __version__, trial_build
 
 
 def profile(preview=False):
+    if trial_build():
+        return config_directory() / ("preview-trial-3.1" if preview else "trial-3.1")
     # The installed desktop keeps one profile across all stable upgrades.
     return config_directory() / ("preview-stable" if preview else "stable")
 
@@ -21,6 +23,15 @@ def preferences(directory, config=None, preview=False):
     from .preferences import read_prefs, save_prefs
     prefs = directory / "companion.json"
     if preview:
+        return prefs
+    if trial_build() and not config:
+        if not prefs.exists():
+            prefs_data = read_prefs(config_directory() / "stable" / "companion.json")
+            # Trial copies preferences once. Never duplicate logins or conversations.
+            prefs_data["chat_ai"] = False
+            for key in ("x", "y", "key", "scope"):
+                prefs_data.pop(key, None)
+            save_prefs(prefs, prefs_data)
         return prefs
     legacy = config_directory() / "companion.json"
     if config:
@@ -147,6 +158,13 @@ def main():
     window.show_pet()
     if args.preview:
         window.welcome()
+    elif trial_build():
+        from .preferences import read_prefs
+        if "x" not in read_prefs(prefs):
+            window.anchor = QApplication.primaryScreen().availableGeometry().center()
+            window.ensure_geometry()
+            window.save()
+            window.mind.play("wave", window.clock(), "trial", text="试飞报到！右键点「选项」，来挑个声音吧。", seconds=7)
     else:
         if args.after_update:
             from .install import acknowledge

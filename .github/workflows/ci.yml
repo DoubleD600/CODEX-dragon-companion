@@ -38,7 +38,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONUTF8: '1'
-        run: ./scripts/build.ps1 -ReleaseMedia
+        run: ./scripts/build.ps1 -ReleaseMedia -AlreadyTested
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
@@ -90,4 +90,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-            --title "龙龙 $GITHUB_REF_NAME · 桌角悄悄话" --notes-file build/github-release.md publish/*
+            --title "龙龙 $GITHUB_REF_NAME · 借点风，去你那边" --notes-file build/github-release.md publish/*
+  mirror:
+    needs: publish
+    if: needs.publish.result == 'success'
+    uses: ./.github/workflows/mirror.yml

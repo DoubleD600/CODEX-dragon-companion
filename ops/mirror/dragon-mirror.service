@@ -1,0 +1,20 @@
+[Unit]
+Description=Fetch verified public Dragon Companion release assets
+After=network-online.target
+
+[Service]
+Type=simple
+User=dragon-mirror
+Group=dragon-mirror
+ExecStart=/usr/bin/python3 -I /usr/local/lib/dragon-mirror/sync.py --socket
+WorkingDirectory=/var/lib/dragon-mirror
+ReadWritePaths=/var/lib/dragon-mirror /var/www/dragon-companion
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=100M
+RuntimeMaxSec=1500
+Nice=10

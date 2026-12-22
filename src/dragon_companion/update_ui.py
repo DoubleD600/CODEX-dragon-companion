@@ -7,7 +7,7 @@ from PySide6.QtCore import QObject, QPointF, QRectF, QRunnable, QThreadPool, QTi
 from PySide6.QtGui import QColor, QLinearGradient, QPainterPath
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QProgressBar, QPushButton, QTextBrowser, QVBoxLayout
 
-from . import __version__
+from . import __version__, trial_build
 from .face import ink, oval, star
 from .motion import clamp
 
@@ -65,7 +65,7 @@ class Job(QRunnable):
             c.finished.emit(None, str(exc), False)
         except Exception:
             message = ("无法安装，请检查网络、可用空间和安装目录的写入权限。" if self.install else
-                       "暂时连不上 GitHub 或发布信息不可用，稍后再试吧。")
+                       "暂时无法获取正式版信息，稍后再试吧。")
             c.finished.emit(None, message, False)
 
 
@@ -267,7 +267,10 @@ class UpdateController(QObject):
             if result:
                 self.offer()
             else:
-                self.sheet.display("已是最新正式版", f"当前版本 {__version__} · 明天再帮你看一眼。")
+                if trial_build():
+                    self.sheet.display("没有更高版本的正式版", f"正在使用 {__version__} 试用版。")
+                else:
+                    self.sheet.display("已是最新正式版", f"当前版本 {__version__} · 明天再帮你看一眼。")
         elif result:
             now = w.clock()
             if (w.isVisible() and not w.mind.quiet(now) and not w.mind.quota.empty

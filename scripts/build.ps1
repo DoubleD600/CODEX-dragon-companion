@@ -1,4 +1,4 @@
-param([string]$Python = "python", [switch]$SkipInstall, [switch]$ReleaseMedia)
+param([string]$Python = "python", [switch]$SkipInstall, [switch]$ReleaseMedia, [switch]$AlreadyTested)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $pythonPath = (Get-Command $Python -ErrorAction Stop).Source
@@ -14,8 +14,10 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Native build failed'}
     & $pythonPath scripts/build_icon.py
     if($LASTEXITCODE -ne 0){throw 'Icon build failed'}
-    & $pythonPath -m unittest discover -s tests
-    if($LASTEXITCODE -ne 0){throw 'Tests failed'}
+    if(-not $AlreadyTested) {
+        & $pythonPath -m unittest discover -s tests
+        if($LASTEXITCODE -ne 0){throw 'Tests failed'}
+    }
     & $pythonPath -m PyInstaller --noconfirm --log-level WARN dragon-companion.spec
     if($LASTEXITCODE -ne 0){throw 'Build failed'}
     if($ReleaseMedia) {

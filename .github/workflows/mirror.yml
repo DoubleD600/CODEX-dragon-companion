@@ -1,0 +1,40 @@
+name: Sync stable desktop downloads
+on:
+  workflow_call:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: stable-download-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.repository == 'DoubleD600/CODEX-dragon-companion' && (github.event_name != 'release' || (!github.event.release.prerelease && !github.event.release.draft))
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - name: Ask the server to fetch the latest public release, then verify its manifest
+        env:
+          MIRROR: https://8.155.145.125/dragon-companion
+          UPSTREAM: https://github.com/DoubleD600/CODEX-dragon-companion/releases/latest/download/update.json
+        shell: bash
+        run: |
+          set -eu
+          # No checkout, SSH credentials or GitHub token. The endpoint takes no payload.
+          for round in {1..8}; do
+            curl --proto '=https' --max-time 10 -fsS -X POST "$MIRROR/sync" || true
+            for attempt in {1..6}; do
+              sleep 15
+              if curl --proto '=https' --proto-redir '=https' --max-time 12 -fsSL "$UPSTREAM" -o github.json &&
+                 curl --proto '=https' --max-time 12 -fsS "$MIRROR/latest/update.json" -o mirror.json &&
+                 cmp -s github.json mirror.json; then
+                python3 -c 'import json; print("Verified", json.load(open("mirror.json"))["tag"])'
+                exit 0
+              fi
+            done
+          done
+          echo "::error::Mirror did not publish the verified stable manifest"
+          exit 1

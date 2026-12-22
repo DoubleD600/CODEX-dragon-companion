@@ -103,45 +103,17 @@ tmp.replace("snapshot.json")
 {"format":"dragon-companion/chat-1","messages":[{"role":"user","content":"信飞哪儿去了？"},{"role":"assistant","content":"小泡签收啦。"}]}
 ```
 
-## 语音与提示音接口
+## 动作与语音
 
-`audio.py` 提供两个独立的 Python 协议，Windows 和 macOS 均有内置实现。没有常驻语音进程，也不会查找或运行配置文件中指定的外部插件。
+`choreography.directions` 将动作名和参数随当前能力写入系统提示。`plan` 限制每次最多三个动作、一次飞行，移动 48 至 420 逻辑像素。`Routine` 复用窗口帧时钟，限制在当前屏幕可用区域。拖动、隐藏或换场会打断表演。举例：
 
-| 接口 | 调用方式 |
-| --- | --- |
-| `Voice.speak(plain_text)` | 非阻塞开始或替换一句纯文本。`busy()` 返回是否仍在播放，`close()` 停止并释放当前引擎。构造和这三个方法在同一个工作线程中运行 |
-| `CuePlayer.play(event)` | 只传事件字符串。此方法由界面调用，须快速返回。内置音色包括 `done`、`break`、`feed`、`boop`、`oops`、`cloud`、`pat`，其他事件使用短音 |
-
-开发者可在 `PetWindow` 创建 `Audio` 的位置注入实现。下例在测试中记录调用次数，全程静音。
-
-```python
-from dragon_companion.audio import Audio
-
-counts = {"spoken": 0, "cues": 0}
-
-class SilentVoice:
-    def speak(self, plain_text):
-        counts["spoken"] += 1
-
-    def busy(self):
-        return False
-
-    def close(self):
-        pass
-
-class SilentCues:
-    def play(self, event):
-        counts["cues"] += 1
-
-audio = Audio(voice=SilentVoice, cues=SilentCues())
-audio.effect("pat")
-# 正常由界面检查开关及专注状态后调用 audio.announce(mind.action)
-audio.stop(wait=True)
+```json
+{"text":"风来啦。","pose":"flight","motions":[{"pose":"flight","direction":"left","distance":200},{"pose":"bow","blush":0.4}]}
 ```
 
-内置音效根据事件名在本机合成，使用 22,050 Hz 单声道 16 位 PCM。摸头、投喂、轻戳、云朵、转圈、反转、完成、休息、出错用九个短乐句。只缓存这些乐句，播放互斥。替换音效时可按 `turn`、`reverse`、`lap`、`spinout`、`rear_pat` 区分新事件。
+`speech.py` 按 `off / cue / local / babble / tts` 单选。`voicebank.py` 按台词选择压缩包内的预制 MP3。`chatter.c` 实时生成音节。`speech_api.py` 适配各服务，`miniaudio` 负责解码与播放。只朗读桌宠发言。手动聊天等待最终回复再开口。在线 TTS 与聊天授权分开，密钥和自定义人格卡保存在用户目录，不随安装包发布。
 
-语音参数接收**工厂**，提示音参数接收**实例**。`announce` 只放行 `Mind.play` 从内置台词库选出的 `speakable` 节拍。传入 `text=` 的报告或其他动态文字会中止朗读，不交给引擎。Windows 通过本机 SAPI 读纯文本，单个声音实例优先选择普通话。Mac 通过标准输入把台词交给 `/usr/bin/say`，提示音由 `/usr/bin/afplay` 播放临时生成的短音。两者都不修改系统首选项。新台词覆盖等待中的旧台词。隐藏、专注和关闭朗读时停止，读完释放。引擎异常通过 `failed` 回调通知界面，回调来自工作线程，需用信号切回主线程。
+服务接口见 [豆包](https://docs.volcengine.com/docs/doubao-voice/unidirectional-streaming-text-to-speech-http?lang=zh)、[百炼](https://help.aliyun.com/zh/model-studio/qwen-tts-api)、[MiMo](https://mimo.mi.com/docs/zh-CN/api/audio/tts-post)、[OpenAI](https://developers.openai.com/api/docs/guides/text-to-speech) 与 [ElevenLabs](https://elevenlabs.io/docs/api-reference/text-to-speech/convert)。
 
 ## 构建和测试
 
@@ -173,11 +145,13 @@ python scripts/render_preview.py --output preview --video --quota
 python scripts/render_readme.py
 ```
 
-`stage_show.py` 生成当前版本的角度、表情图、首页动图和 `dist/Longlong-3.0.mp4`，视频为 44 秒 H.264，配以程序合成的 AAC 短音。`docs/media/chimes.wav` 可单独试听九种提示音。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`showtime.py --loop` 使用临时的演示身份、固定台词和原生气泡控件绘制聊天与小剧场动图，禁止模型网络请求。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
+`stage_show.py` 生成当前版本的角度、表情图、首页动图和 `dist/Longlong-3.1.mp4`，视频为 44 秒 H.264，配以程序合成的 AAC 短音。`docs/media/chimes.wav` 可单独试听九种提示音。单用 `--film-only` 可在发布时只渲染视频，不改动仓库里的图。`press.py --loop` 从四条虚构任务生成跟进面板和额度三联动图。`showtime.py --loop` 使用临时的演示身份、固定台词和原生气泡控件绘制聊天与小剧场动图，禁止模型网络请求。`identity_preview.py` 演示把角色改名为「小梨」。`render_preview.py` 的两条命令录制原画外观，`render_readme.py` 复现原画三联动图。不同系统的字体和编码器可能改变像素细节。
 
 模型单独导出与 Cubism 交叉检查见[模型手册](LIVE2D.md)。命令 `python scripts/measure.py --seconds 8 --output build/measure.json` 用空快照驱动离屏窗口，测量绘制、内存、刷新次数。加 `--skin longlong` 测原画，`--scale 1.5` 可检查放大场景。读数含义和限制见[验证记录](../VALIDATION.md)。
 
 ## 自动更新
+
+3.1 起，`updates.py` 与 `codex_pet.py` 共用下载器。GitHub 清单或 API 不可用时从备用站获取版本信息。已从 GitHub 取得清单时锁定该版本。安装包传输异常时重新下载同名文件，两个来源使用相同的长度和摘要要求。取消、平台冲突或元数据校验冲突不会降低验证标准。
 
 日常窗口启动约 5.5 秒后检查，常驻时每隔 24 小时再查一次。试飞、自检、监视进程和重复启动不发请求。普通检查从 [最新正式版的 update.json](https://github.com/DoubleD600/CODEX-dragon-companion/releases/latest/download/update.json) 开始。客户端不读取 GitHub 凭据，所有网络操作都在工作线程运行。发现更高版本时，再用 [公开 Release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 核对发布状态、标签、文件与可用的摘要。仅在清单返回 404 时允许用带 SHA-256 的旧版 Release 元数据。请求失败时不会降低校验要求。
 
@@ -191,3 +165,7 @@ python scripts/render_readme.py
 下载后先核对字节数和 SHA-256，再解压并核对安装清单，或只读挂载 DMG、检查应用标识、架构和本地签名。新程序通过离线自检后接手更新，原窗口保存个人设置并退出。Windows 仅替换已登记的程序文件。Mac 在原位置替换应用包。切换期间发生错误会尝试撤销本次替换，启动确认后删除工作目录，不保留旧版备份。校验基于同一 GitHub 仓库的发布信息，不能代替独立的开发者签名。
 
 发布脚本 `scripts/release_manifest.py` 汇总 Windows 压缩包和两个原生 Mac 构建报告，核对三套模型、启动结果和文件摘要，并验证固定的 Codex 伙伴包。正式标签必须与包版本一致，所有产物验证完毕才由发布任务上传。发布权限仅属于 GitHub Actions 发布任务。
+
+## 备用站点
+
+`.github/workflows/mirror.yml` 在正式版发布或编辑后请求站点同步，也可手动运行。标签构建发布后直接调用同一工作流。站点不接收上传文件和任意下载地址。`ops/mirror/sync.py` 只拉取指定仓库的公开正式版，核对更新清单、三种安装包和伙伴包后再切换 `latest`。Nginx 提供静态下载，按需唤醒同步进程，失败保留上一份完整清单。客户端无需令牌，工作流无需服务器 SSH 私钥。

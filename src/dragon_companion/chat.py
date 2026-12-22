@@ -35,6 +35,7 @@ class Job(QRunnable):
 
 class Chat(QObject):
     finished = Signal(object, object)
+    partial = Signal(object, str)
     launch = Signal(str)
 
     def __init__(self, window, folder=None):
@@ -52,6 +53,8 @@ class Chat(QObject):
         self.last_line = None
         self.next_auto = self.backoff = 0
         self.finished.connect(self.done)
+        self.partial.connect(self.show_partial)
+        self.preview_text = ""
         self.launch.connect(self.browser)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
@@ -200,14 +203,25 @@ class Chat(QObject):
             self.bubble.resume()
         self.refresh()
 
+    @Slot(object, str)
+    def show_partial(self, cancel, raw):
+        if (cancel is self.cancel and not cancel.is_set() and self.job_kind == "ask"
+                and self.enabled and not self.w.quitting):
+            text = personality.preview_text(raw).replace("{pet}", self.w.pet_name)
+            if text and text != self.preview_text:
+                self.preview_text = text
+                self.refresh()
+
     def generate(self, question="", scene=None):
         owner = self.accounts.active
         history = [] if scene else self.thread.recent(owner)
         recent = self.line(for_prompt=True)
         if not scene and recent:
             history.append({"role": "assistant", "content": recent})
-        instructions, messages = personality.prompt(self.options["dragon_mode"],
-            history=history, question=question, scene=scene[0].kind if scene else "")
+        move = self.w.allow_move and not scene and not self.w.reduced and not self.w.mind.quota.empty
+        live = bool(self.w.rig.live)
+        instructions, messages = personality.prompt(self.options["dragon_mode"], card=self.w.persona,
+            history=history, question=question, scene=scene[0].kind if scene else "", allow_move=move, live=live)
         if not scene and self.bubble and self.bubble.context_scene in personality.SCENES:
             # A local line can include a nickname; the user is replying to an event, not sharing its text.
             context = personality.SCENES[self.bubble.context_scene]
@@ -218,10 +232,11 @@ class Chat(QObject):
             token = self.accounts.access(cancel)
             choices = known or api.models(token, cancel)
             slug = selected if selected in dict(choices) else choices[0][0]
-            raw = api.respond(token, slug, instructions, messages, cancel)
+            preview = None if scene else lambda raw: self.partial.emit(cancel, raw)
+            raw = api.respond(token, slug, instructions, messages, cancel, preview)
             api.check(cancel)
-            text, pose = personality.answer(raw)
-            return choices, text, pose, owner
+            text, steps = personality.performance(raw, allow_move=move, live=live)
+            return choices, text, steps, owner
         self.inflight = scene
         self.begin("scene" if scene else "ask", complete)
 
@@ -237,6 +252,8 @@ class Chat(QObject):
             self.refresh()
             return
         self.clear_scenes()
+        self.w.audio.stop()
+        self.w.routine.cancel()
         self.question = q
         self.w.mind.last_touch = self.w.clock()
         self.w.mind.play("think", self.w.clock(), "chat_wait", text="", seconds=45, priority=3)
@@ -305,7 +322,7 @@ class Chat(QObject):
                 beat.until = max(beat.until, self.w.clock() + 3.8)
             self.w.update()
 
-    def present_scene(self, scene, text):
+    def present_scene(self, scene, text, steps=()):
         if not self.current(scene):
             self.restore(scene)
             return
@@ -318,6 +335,10 @@ class Chat(QObject):
         self.last_line = (now + 120, self.accounts.active, text)
         if beat.reply not in ("reel", "retrieve", "burst"):
             beat.until = max(beat.until, now + 4.5)
+        # Preserve interactive props, tasks, alerts, naps and user-directed flight.
+        if (steps and not isinstance(steps, str) and beat.pose in ("idle", "wave", "wink", "hum", "peek", "think")
+                and beat.priority != 2 and not beat.target and not self.w.routine.steps):
+            self.w.routine.start(beat, steps[:1], now)
         self.w.mind.last_talk = now
         self.w.ensure_geometry()
         self.w.update()
@@ -338,7 +359,13 @@ class Chat(QObject):
         w, m, now = self.w, self.w.mind, self.w.clock()
         if m.in_chat:
             self.bubble.reply(text)
-            m.play(pose, now, "chat", text="", seconds=5.5, priority=3)
+            from .choreography import plan
+            steps = plan([pose], allow_move=False) if isinstance(pose, str) else pose
+            if not w.allow_move or w.reduced:
+                steps = tuple(plan(["flutter"])[0] if s.pose=="flight" else s for s in steps)
+            m.play(steps[0].pose, now, "chat", text="", seconds=5.5, priority=3)
+            w.routine.start(m.action, steps, now)
+            w.say_reply(text)
             w.update()
 
     def failed(self, exc):
@@ -370,6 +397,7 @@ class Chat(QObject):
     def done(self, result, exc):
         kind, cancelled, scene = self.job_kind, self.cancel.is_set(), self.inflight
         self.job_kind, self.inflight = "", None
+        self.preview_text = ""
         self.scene_timeout.stop()
         if self.w.quitting:
             return
@@ -404,7 +432,7 @@ class Chat(QObject):
                 self.backoff = 0
                 if owner == self.accounts.active:
                     if scene:
-                        self.present_scene(scene, text)
+                        self.present_scene(scene, text, pose)
                     else:
                         self.present_answer(text, pose, owner)
         except (OSError, ValueError, RecursionError):

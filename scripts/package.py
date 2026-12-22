@@ -1,4 +1,5 @@
 """Create verified Windows and source archives from the distribution manifest."""
+import argparse
 import hashlib
 import json
 import os
@@ -17,7 +18,7 @@ VERSION = runpy.run_path(str(SRC / "__init__.py"))["__version__"]
 DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
         "RELEASE_NOTES.md", "config.example.json", "VALIDATION.md",
         "docs/GUIDE.md", "docs/INTEGRATION.md", "docs/LIVE2D.md", "docs/MACOS.md",
-        "docs/media/whisper.webp", "docs/media/playtime.webp",
+        "docs/media/whisper.webp", "docs/media/playtime.webp", "docs/media/flight.webp", "docs/media/bubbles.wav",
         "docs/media/live2d.webp", "docs/media/angles.png", "docs/media/expressions.png",
         "docs/media/mission.png", "docs/media/quota.webp", "docs/media/nickname.png",
         "docs/media/codex-pet.webp", "docs/media/chimes.wav", "docs/media/parcel.png",
@@ -25,7 +26,10 @@ DOCS = ("LICENSE", "README.md", "ASSETS.md", "ARCHITECTURE.md", "CHANGELOG.md",
 CODE = ("launcher.py", "dragon-companion.spec", "Preview-Longlong.cmd", ".gitignore", ".gitattributes",
         "longlong-preview.png", "docs/media/longlong.webp", "docs/media/wipe.png", "docs/media/bowl.png",
         "pyproject.toml", "requirements-build.txt", "preview.png", "ui-preview.png",
-        ".github/workflows/ci.yml", ".github/workflows/macos.yml",
+        ".github/workflows/ci.yml", ".github/workflows/macos.yml", ".github/workflows/mirror.yml",
+        "ops/mirror/dragon-companion.conf", "ops/mirror/dragon-rate.conf", "ops/mirror/install.sh",
+        "ops/mirror/dragon-mirror.socket", "ops/mirror/dragon-mirror.service", "ops/mirror/sync.py",
+        "src/dragon_companion/assets/voice/dragon.bank",
         "scripts/crosspet-v1.3.10.json")
 
 
@@ -36,7 +40,7 @@ def tree(folder):
 
 def source_files():
     files = [ROOT / name for name in DOCS + CODE]
-    files += sorted(SRC.glob("*.py")) + [SRC / name for name in ("puppet.c", "stage.c", "voice.c")]
+    files += sorted(SRC.glob("*.py")) + [SRC / name for name in ("puppet.c", "stage.c", "voice.c", "chatter.c")]
     files += [p for p in tree(SRC / "assets") if not p.is_relative_to(MODEL.parent) and p.suffix.lower() in
               (".png", ".ico", ".svg", ".webp", ".md", ".txt", ".ttf")]
     files += model_files()
@@ -77,7 +81,7 @@ def standalone_model():
 
 def check_public_path(path):
     name = path.name.lower()
-    if (name in {"config.json", "companion.json", ".env", "auth.json", "registrations.dat", "conversation.dat", "dragon-chat.json"} or
+    if (name in {"config.json", "companion.json", "companion-options.dat", ".env", "auth.json", "registrations.dat", "conversation.dat", "dragon-chat.json"} or
             name.endswith((".pet.json", ".sqlite", ".sqlite-wal", ".sqlite-shm",
                            ".db", ".jsonl", ".log", ".pem", ".lock")) or
             (name == "snapshot.json" and path.as_posix() != "examples/snapshot.json")):
@@ -113,7 +117,7 @@ def checksum(output):
 def chat_notices(folder):
     from importlib.metadata import distribution
     folder.mkdir(parents=True, exist_ok=True)
-    for package in ("PyJWT", "cryptography", "cffi", "pycparser"):
+    for package in ("PyJWT", "cryptography", "cffi", "pycparser", "miniaudio"):
         dist = distribution(package)
         texts = [path.read_text(encoding="utf-8") for path in dist.files
                  if ".dist-info/" in path.as_posix() and path.name.startswith("LICENSE")]
@@ -124,7 +128,12 @@ def chat_notices(folder):
         (folder / (package + "-LICENSE.txt")).write_text(notice, encoding="utf-8")
 
 
-def package():
+def package(trial=False):
+    baked_assets = PET / "_internal" / "dragon_companion" / "assets"
+    if (baked_assets / "trial.flag").exists() != trial or not (baked_assets / "voice/dragon.bank").is_file():
+        raise ValueError("This build does not match the requested channel")
+    if (baked_assets / "dragon-girl/SKILL.md").read_bytes() != (SRC / "assets/dragon-girl/SKILL.md").read_bytes():
+        raise ValueError("The persona file changed after the build")
     report = ROOT / "build" / "frozen-self-test.json"
     report.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(PET / "DragonCompanion.exe"), "--self-test", str(report)],
@@ -146,6 +155,8 @@ def package():
         if not baked.is_file() or baked.read_bytes()!=path.read_bytes():
             raise ValueError("Incorrect model asset " + path.name)
     print("Verified", result, flush=True)
+    if not result.get("voice_count") or not result.get("voice_options"):
+        raise ValueError("Missing voice bank or voice settings")
     for name in DOCS:
         (PET / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, PET / name)
@@ -160,6 +171,10 @@ def package():
     names = {p.relative_to(PET).as_posix() for p in tree(PET)}
     index.write_text(json.dumps({"product": "DragonCompanion", "version": VERSION,
                                  "files": sorted(names | {index.name})}, indent=2) + "\n", encoding="utf-8")
+    if trial:
+        result = archive(DIST / f"DragonCompanion-v{VERSION}-trial-windows-x64.zip", tree(PET), PET, PET.name)
+        (DIST / "SHA256SUMS.txt").write_text(result + "\n", encoding="ascii")
+        return
     sums = [
         archive(DIST / f"DragonCompanion-v{VERSION}-windows-x64.zip", tree(PET), PET, PET.name),
         archive(DIST / f"dragon-companion-v{VERSION}-source.zip", source_files(), ROOT,
@@ -175,4 +190,10 @@ def package():
 if __name__ == "__main__":
     if os.name != "nt":
         raise SystemExit("The Windows release must be built on Windows.")
-    package()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--trial", action="store_true", help="Only package a private local Windows trial")
+    args = parser.parse_args()
+    if args.trial:
+        DIST = DIST / "win31"
+        PET = DIST / "DragonCompanion"
+    package(args.trial)

@@ -36,6 +36,9 @@ VOICE_API ISpVoice *ll_voice_open(void) {
     select_language(speaker);
     return speaker;
 }
+VOICE_API void ll_voice_volume(ISpVoice *speaker, int level) {
+    if(speaker && level>=0 && level<=100) ISpVoice_SetVolume(speaker,(USHORT)level);
+}
 VOICE_API int ll_voice_speak(ISpVoice *speaker,const WCHAR *text) {
     if (!speaker) return 0;
     return SUCCEEDED(ISpVoice_Speak(speaker,text,

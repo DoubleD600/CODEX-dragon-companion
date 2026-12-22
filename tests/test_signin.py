@@ -249,7 +249,8 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(tokens[0], (api.API + "/models",None,"Bearer demo"))
         self.assertEqual(tokens[1][0],api.API + "/responses")
         self.assertEqual(json.loads(tokens[1][1]), dict(model="b", instructions="desktop",
-                         input=[dict(role="user",content="Hi")],store=False,stream=True))
+                         input=[dict(role="user",content="Hi")],store=False,stream=True,
+                         reasoning={"effort":"low"}))
 
     def test_partial_stream_and_late_usage_error_never_succeed(self):
         delta = {"type":"response.output_text.delta","delta":"partial"}

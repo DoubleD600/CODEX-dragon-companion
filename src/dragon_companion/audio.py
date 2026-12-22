@@ -40,6 +40,10 @@ class SystemVoice:
             raise OSError("Unable to open system voice")
 
     def speak(self, plain_text):
+        if hasattr(self, "volume"):
+            volume = self.lib.ll_voice_volume
+            volume.argtypes, volume.restype = [C.c_void_p, C.c_int], None
+            volume(self.handle, self.volume)
         if not self.lib.ll_voice_speak(self.handle, plain_text):
             raise OSError("Unable to start speech")
 
@@ -65,6 +69,8 @@ class MacVoice:
         self.child = subprocess.Popen(["/usr/bin/say"], stdin=subprocess.PIPE,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with self.child.stdin as pipe:
+            if hasattr(self, "volume"):
+                plain_text = f"[[volm {self.volume/100:.2f}]] " + plain_text.replace("[[", "［［")
             pipe.write(plain_text.encode("utf-8"))
 
     def busy(self):

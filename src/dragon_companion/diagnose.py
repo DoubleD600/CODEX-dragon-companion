@@ -87,6 +87,11 @@ def check_window(app):
         if not (window.timer.isActive() and window.refresh_timer.isActive()):
             raise ValueError("Preview did not resume")
         check_bubble(app, window)
+        window.open_options(1)
+        dialog = window.options_dialog
+        if dialog.pages.count()!=6 or dialog.voice.group.checkedButton().text() != "关闭":
+            raise ValueError("Missing voice preferences")
+        dialog.reject()
     finally:
         window.quitting = True
         window.tray.hide()
@@ -146,6 +151,17 @@ def verify(report: Path) -> int:
         if not jwt.algorithms.has_crypto or sign_in_icon(ART).isNull() or "小泡" not in role:
             raise ValueError("Missing chat dependencies")
         result["chat_assets"] = result["chat_bubble"] = True
+        from . import speech, voicebank, babble
+        from zipfile import ZipFile
+        with ZipFile(voicebank.ARCHIVE) as bank:
+            if set(bank.namelist()) != {voicebank.filename(t) for t in voicebank.scripts()}:
+                raise ValueError("Unexpected offline recording manifest")
+            result["voice_count"] = len(bank.namelist())
+        sample = next(iter(voicebank.scripts()))
+        if (not speech.samples(voicebank.read(sample), False, 80) or
+                not speech.samples(babble.render("试音", speech.options({})), True, 80)):
+            raise ValueError("Missing bundled speech support")
+        result["voice_options"] = True
         for suffix, pattern in (("webp", "crosspet/*.webp"), ("legacy", "*/*.png")):
             files = [v for v in ART.glob(pattern) if v not in (SHEET, DEPLETED)]
             result[suffix] = sum(not QImage(str(v)).isNull() for v in files)

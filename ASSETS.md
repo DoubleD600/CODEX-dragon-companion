@@ -5,6 +5,9 @@
 | 素材 | 出处与署名 | 许可 |
 | --- | --- | --- |
 | ChatGPT 登录按钮标志 | [OpenAI 提供的白色 SVG](https://developers.openai.com/assets/siwc/sign-in-buttons/chatgpt-logo-white.svg)，用于 Continue with ChatGPT | OpenAI 保留商标权，见[登录界面指引](https://developers.openai.com/siwc/ui-ux-guidelines) |
+| 哔哔啵啵合成器、试听片段 | 改编自 [hakihakii/bibibobo](https://github.com/hakihakii/bibibobo)，由本项目本地合成 | MIT，随附 bibibobo-LICENSE.txt |
+| 本地预置语音 | 使用豆包语音及项目提供的音色合成，294 段固定脚本，仅收录成品 MP3 | 语音素材不适用程序的 MIT 许可，另行使用请确认相应权利 |
+| 预置语音解码与播放 | [miniaudio](https://pypi.org/project/miniaudio/) | 许可随程序提供 |
 | 九种轻提示音、试听 WAV 与短片音轨 | 本项目 `chime.py` 程序合成 | [MIT](LICENSE) |
 | 龙龙 · 常态三视图 `turnaround.png`，2560 × 1440 | [梗鲸 #4028](https://aigengtu.com/zh/meme/4028)，B 站评论区转载，作者未标明 | 收录页标注授权不明，版权归原作者 |
 | 龙龙 · 流口水三视图 `depleted.png`，2480 × 1396 | [梗鲸 #2749](https://aigengtu.com/zh/meme/2749)，来源作者「这个刀子真甜」 | 收录页标注授权不明，版权归原作者 |
