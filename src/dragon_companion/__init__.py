@@ -2,7 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-__version__ = "3.1.1"
+__version__ = "3.1.2"
 
 
 @lru_cache(maxsize=1)

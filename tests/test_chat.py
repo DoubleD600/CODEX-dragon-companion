@@ -75,6 +75,31 @@ class ThreadTests(unittest.TestCase):
         self.assertEqual((text,pose),("小豆在！","wink"))
         self.assertLessEqual(len(personality.scene_text("a"*80,"豆")),36)
 
+    def test_action_suffix_is_not_dialogue(self):
+        line = "想呀～再摸摸头顶，顺便轻轻揉揉龙角中间，好舒服的！"
+        raw = line + '{"pose":"pat"}'
+        self.assertEqual(personality.answer(raw), (line, "pat"))
+        self.assertEqual(personality.answer('{"pose":"pat","text":"你好"}'), ("你好","pat"))
+        self.assertEqual(personality.answer(raw+'{"pose":"bow"}'), (line,"bow"))
+        mixed = line + '{"motions":[{"pose":"flight","distance":9999},{"pose":"bow"}]}'
+        text, steps = personality.performance(mixed, allow_move=False)
+        self.assertEqual(text, line)
+        self.assertEqual([s.pose for s in steps], ["flutter", "bow"])
+        for bad in ('{"pose":"run-command"}', '{"pose":pat}', '{"pose":"pat"', '{"pose"', '{"pose":"pat","command":"hidden"}'):
+            self.assertEqual(personality.answer(line + bad), (line, "wink"))
+        # Action JSON inside the text field is hidden; structured controls win.
+        embedded = json.dumps({"text":raw,"pose":"hug"}, ensure_ascii=False)
+        self.assertEqual(personality.answer(embedded), (line, "hug"))
+        self.assertEqual(personality.preview_text(embedded), line)
+        for fragment in ('{', '{"', '{"po', '{"pose"', '{"pose":"pa'):
+            partial = json.dumps({"text":line+fragment}, ensure_ascii=False)[:-2]
+            self.assertEqual(personality.preview_text(partial), line)
+        # A non-protocol example or fenced code is ordinary dialogue, not a cue.
+        example = '示例：{"name":"小龙"}'
+        self.assertEqual(personality.answer(example), (example, "wink"))
+        example = '示例：`{"pose":"pat"}`'
+        self.assertEqual(personality.answer(example), (example, "wink"))
+
     def test_name_history_survives_restart_without_pinning_prompts(self):
         with TemporaryDirectory() as root:
             folder = Path(root) / "account"
@@ -175,6 +200,18 @@ class BubbleTests(unittest.TestCase):
         self.assertFalse(c.preview_text)
         self.assertFalse(c.thread.messages)
 
+    def test_plain_reply_with_action_suffix_reaches_bubble_voice_history_clean(self):
+        w, c = self.w, self.c
+        bubble = self.connect()
+        line = "想呀～再摸摸头顶，顺便轻轻揉揉龙角中间，好舒服的！"
+        with patch.object(api,"respond",return_value=line+'{"pose":"pat"}'), patch.object(w,"say_reply") as speak:
+            c.send("摸摸头")
+            self.wait()
+            speak.assert_called_once_with(line)
+        self.assertEqual(bubble.plain, line)
+        self.assertEqual(w.current_state(), "pat")
+        self.assertEqual(c.thread.messages[-1]["content"], line)
+
     def test_typing_send_and_reply_in_a_child_widget(self):
         w,c=self.w,self.c
         w.open_chat()
@@ -214,6 +251,20 @@ class BubbleTests(unittest.TestCase):
         self.assertFalse(w.mind.in_chat)
         self.assertTrue(read_prefs(w.prefs_path)["chat_ai"])
         self.assertNotIn("今天",w.prefs_path.read_text("utf-8"))
+
+    def test_scene_action_suffix_does_not_pollute_speech_or_followup(self):
+        self.connect(False)
+        c,w = self.c,self.w
+        line = "想呀～再摸摸头顶，好舒服！"
+        w.mind.play("pat",w.clock(),"pat",priority=3)
+        self.assertIsNotNone(c.pending)
+        with patch.object(api,"respond",return_value=line+'{"pose":"pat"}'):
+            c.try_scene()
+            self.wait()
+        self.assertTrue(w.mind.action.generated)
+        self.assertEqual(w.mind.action.text,line)
+        self.assertEqual(c.line(for_prompt=True),line)
+        self.assertFalse(c.thread.messages)
 
     def test_improv_only_emits_scene_and_can_answer_it(self):
         self.connect(False)

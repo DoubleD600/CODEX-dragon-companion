@@ -8,7 +8,7 @@
 
 **Mac 用户**请看[芯片选择、安装、首次打开和升级](MACOS.md)。Mac 版用顶部菜单栏的龙龙头像唤回角色，双指轻点可打开右键菜单。以下安装和快捷方式步骤适用于 Windows。
 
-1. 下载 [DragonCompanion-v3.1.1-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
+1. 下载 [DragonCompanion-v3.1.2-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.2/DragonCompanion-v3.1.2-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
 2. 在旧版托盘菜单选 **退出桌宠**，试飞窗口也要退出。由 2.1.x 首次升级时，请完整解压到新目录，保留 `_internal` 和 `installed-files.json`。打开后会沿用昵称、位置、外观、书签和声音偏好。
 3. 双击 `DragonCompanion.exe`。无历史位置时通常出现在桌面右下角，重新打开会唤回已运行的窗口。右键 **回到屏幕右下角** 可重置位置。
 4. 手动换目录后，旧快捷方式仍指向原路径。在新目录的 PowerShell 运行所需的安装命令即可更新快捷方式。开机启动监视器在下次登录时用新路径启动。手动打开桌宠不依赖监视器。
@@ -24,7 +24,7 @@
 
 **更新失败或想回退**　确认网络、磁盘空间和安装目录写入权限，再点「重试」。更新只替换清单中的程序文件，清理旧组件，不留旧版备份。如需回退，请从 [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases) 选择同平台安装包，退出桌宠后重新安装。较早版本可能使用独立的偏好目录。
 
-如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v3.1.1-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/SHA256SUMS.txt) 比较。
+如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v3.1.2-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.2/SHA256SUMS.txt) 比较。
 
 ## 在气泡里聊天
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from random import choice
 
 from .dialogue import clean_message
-from .choreography import POSES, directions, plan
+from .choreography import LIMITS, POSES, directions, plan
 from .openai_api import Problem
 
 BASE = """你是住在用户桌面上的桌宠，一只会动的小白龙，正在通过 AI 陪对方说话。
@@ -109,10 +109,51 @@ def prompt(dragon, *, history=(), question="", scene="", card="", allow_move=Tru
         # Automatic speech is stateless. Never attach private dialogue to a desktop bubble.
         if scene not in SCENES:
             raise ValueError("Unknown scene")
-        instructions += "\n桌面气泡。请只说一句，最多 32 个字。只针对当前事件，即兴说话，不重复情景说明。"
+        instructions += "\n桌面气泡的 text 只包含一句自然对白，最多 32 个字；动作仅放在 JSON 的 pose 或 motions 字段中，不追加到对白。只针对当前事件，即兴说话，不重复情景说明。"
         return instructions, [{"role": "user", "content": SCENES[scene] + choice(VARIATIONS)}]
     instructions += "\n先写 text，再写 pose。直接回应最后一条消息，日常聊天尽量一句话，需要时再展开。"
     return instructions, [*history, clean_message("user", question)]
+
+
+# Recover the common model deviation: a natural line followed by a control-only
+# JSON object. Restrict this to a trailing object in the documented vocabulary.
+_ACTION_START = re.compile(r'\{\s*"(?:pose|motions)"\s*:')
+_ACTION_FIELDS = {"pose", "motions", "seconds", "direction", "distance", *LIMITS}
+
+
+def _split_action(text):
+    """Recognize a terminal control packet without touching a normal JSON reply."""
+    for match in _ACTION_START.finditer(text):
+        suffix = text[match.start():]
+        try:
+            obj, end = json.JSONDecoder().raw_decode(suffix)
+        except (ValueError, RecursionError):
+            # A partial or malformed terminal control must not be spoken or executed.
+            return text[:match.start()].rstrip(), None
+        if suffix[end:].strip():
+            continue
+        if isinstance(obj, dict):
+            if match.start() == 0 and "text" in obj:
+                continue  # A valid structured reply may put pose before text.
+            return text[:match.start()].rstrip(), obj if set(obj) <= _ACTION_FIELDS else None
+    # Do not flash an incomplete control key. A complete non-control JSON
+    # example has already been left alone; nickname placeholders are separate.
+    m = re.search(r'\{\s*"([A-Za-z]*)"?\s*$', text)
+    if m and any(k.startswith(m[1]) for k in ("pose", "motions")):
+        return text[:m.start()].rstrip(), None
+    return text, None
+
+
+def separate_action(text):
+    """Consume trailing packets, using at most the final valid cue."""
+    cue = None
+    while True:
+        prefix, obj = _split_action(text)
+        if prefix == text:
+            return text, cue
+        if cue is None and obj is not None:
+            cue = obj
+        text = prefix
 
 
 def preview_text(raw):
@@ -122,6 +163,7 @@ def preview_text(raw):
         return ""
     try:
         value = json.loads('"' + match[1] + '"')
+        value, _ = separate_action(value)
         return clean_message("assistant", re.sub(r"\{(?:p(?:et?)?)?$", "", value))["content"]
     except ValueError:
         return ""
@@ -131,6 +173,7 @@ def performance(raw, *, allow_move=True, live=True):
     text, pose, motions = raw.strip(), "wink", None
     if text.startswith("~~~") or text.startswith(chr(96) * 3):
         text = text.partition("\n")[2].rsplit(text[:3], 1)[0].strip()
+    text, suffix = separate_action(text)
     if text.startswith("{"):
         try:
             obj = json.loads(text)
@@ -139,7 +182,17 @@ def performance(raw, *, allow_move=True, live=True):
             motions = obj.get("motions")
         except (ValueError, TypeError, KeyError, RecursionError):
             raise Problem("没接好这句话。请再试一次。", "format") from None
-    if not isinstance(text, str):
+        if not isinstance(text, str):
+            raise Problem("没接好这句话。请再试一次。", "format")
+        text, embedded = separate_action(text)
+        if "pose" in obj or "motions" in obj:
+            suffix = None  # Explicit structured controls take priority.
+        elif suffix is None:
+            suffix = embedded
+    if suffix:
+        pose = suffix.get("pose", pose)
+        motions = suffix.get("motions", [suffix])
+    if not isinstance(text, str) or not text.strip():
         raise Problem("没接好这句话。请再试一次。", "format")
     return clean_message("assistant", text)["content"], plan(motions, pose, allow_move=allow_move, live=live)
 
