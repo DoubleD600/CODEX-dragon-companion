@@ -1,18 +1,22 @@
-# 龙龙 3.1.0 · 借点风，去你那边
+# 龙龙 3.1.1 · 借点风，去你那边
 
 「往左一点。」「再一点。」「……主人，我是龙，不是光标。」
 
 ![侧身飞行与落地](docs/media/flight.webp)
 
-[44 秒有声演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-3.1.mp4) · [哔哔啵啵试听](docs/media/bubbles.wav) · [完整手册](docs/GUIDE.md)
+[44 秒有声演示](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-3.1.mp4) · [哔哔啵啵试听](docs/media/bubbles.wav) · [完整手册](docs/GUIDE.md)
 
 ## 更新要点
 
-- 右键「选项」集中管理外观、声音、人格与动作、休息提醒、智能伙伴和关于。保留原画外观与原有偏好。
-- 增加侧身飞行、回身、鞠躬、小跳和原地扑翅。AI 可按语境组合动作，移动可单独关闭。自定义人格卡优先于预置性格。
-- 新增 294 段预置离线语音、可调哔哔啵啵和实时 TTS。与轻提示音、关闭共五种互斥选择。
-- 调整 Mac 按住 Shift 拖动转身的识别，降低高分屏待机绘制开销。提供精细采样开关。
-- 支持从选项直接安装或更新 Codex 智能伙伴。获取版本或下载失败时，可自动切换备用站点。
+- 新增豆包语音 3.0 实时 TTS，独立使用 3.0 模型、音色和新版 API Key。
+- 保留原有豆包语音 1.0 / 2.0、声音复刻配置与其他语音服务。
+- 语音合成失败时显示可用于排查的错误码和请求编号，不显示密钥。
+
+## 如何启用豆包语音 3.0
+
+右键「选项 → 声音 → 实时 TTS」，选择「豆包语音 3.0」。填写已开通对应服务的新版 API Key，默认采用团子 3.0 音色，试听后保存。旧版豆包 TTS 或声音复刻继续选择原来的服务。
+
+下文为 3.1 系列的功能介绍，已有功能保持不变。
 
 ## 先试一次飞行
 
@@ -41,15 +45,15 @@ AI 对话支持一段回复带最多三个动作。比如「飞到右边，落�
 
 | 需要的版本 | 下载 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [便携版 ZIP](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-windows-x64.zip) | 完整解压，打开 `DragonCompanion.exe` |
-| Mac · Apple 芯片 | [arm64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-arm64.dmg) | 将龙龙拖入「应用程序」 |
-| Mac · Intel | [x86_64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-x86_64.dmg) | [安装与首次打开](docs/MACOS.md) |
-| Codex 智能伙伴 | [伙伴包 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip) · [校验值](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip.sha256) | 桌宠「选项 → 智能伙伴」可直接部署 |
-| 模型与源码 | [Cubism 模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-v3.1.0-Cubism.zip) · [完整源码](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/dragon-companion-v3.1.0-source.zip) | [模型手册](docs/LIVE2D.md) · [开发指南](docs/INTEGRATION.md) |
+| Windows x64 | [便携版 ZIP](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-windows-x64.zip) | 完整解压，打开 `DragonCompanion.exe` |
+| Mac · Apple 芯片 | [arm64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-macOS-arm64.dmg) | 将龙龙拖入「应用程序」 |
+| Mac · Intel | [x86_64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-macOS-x86_64.dmg) | [安装与首次打开](docs/MACOS.md) |
+| Codex 智能伙伴 | [伙伴包 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-2.1-Codex.zip) · [校验值](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-2.1-Codex.zip.sha256) | 桌宠「选项 → 智能伙伴」可直接部署 |
+| 模型与源码 | [Cubism 模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-v3.1.1-Cubism.zip) · [完整源码](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/dragon-companion-v3.1.1-source.zip) | [模型手册](docs/LIVE2D.md) · [开发指南](docs/INTEGRATION.md) |
 
 Mac 版适用于 macOS 13 及以上，未经 Apple Developer ID 签名或公证。请确认下载来源及校验值。
 
-[Windows、源码与模型校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/SHA256SUMS.txt) · [Mac 校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/SHA256SUMS-macOS.txt) · [更新清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/update.json) · [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases)
+[Windows、源码与模型校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/SHA256SUMS.txt) · [Mac 校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/SHA256SUMS-macOS.txt) · [更新清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/update.json) · [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases)
 
 ## 桌角小剧场
 

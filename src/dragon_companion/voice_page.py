@@ -134,7 +134,7 @@ class VoicePage:
         self.voice.setText(config["voice"])
         self.secret.setText(config["key"])
         self.secret.setPlaceholderText("本机服务可留空" if key == "custom" else "仅保存在当前电脑")
-        self.model_label.setText("资源 ID" if key == "doubao" else "模型")
+        self.model_label.setText("资源 ID" if key == "doubao" else "模型 ID" if key == "doubao3" else "模型")
         self.end_row.setVisible(key == "custom")
         for r in (self.key_row, self.model_row, self.voice_row):
             r.setVisible(key != "system")

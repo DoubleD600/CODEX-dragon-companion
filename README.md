@@ -2,11 +2,11 @@
 
 **一只住在桌角的 Live2D 小白龙，陪你写代码，也陪你等那句「测试通过」。**
 
-[![龙龙侧身扑翅，从屏幕另一头飞来。点开观看 44 秒有声短片](docs/media/flight.webp)](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-3.1.mp4)
+[![龙龙侧身扑翅，从屏幕另一头飞来。点开观看 44 秒有声短片](docs/media/flight.webp)](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-3.1.mp4)
 
-**下载 3.1.0**　[Windows x64](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-windows-x64.zip)　·　[Mac · Apple 芯片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-arm64.dmg)　·　[Mac · Intel](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-x86_64.dmg)　·　[Codex 智能伙伴](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip)
+**下载 3.1.1**　[Windows x64](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-windows-x64.zip)　·　[Mac · Apple 芯片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-macOS-arm64.dmg)　·　[Mac · Intel](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-macOS-x86_64.dmg)　·　[Codex 智能伙伴](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-2.1-Codex.zip)
 
-[看 44 秒有声短片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-3.1.mp4)　·　[听哔哔啵啵](docs/media/bubbles.wav)　·　[安装与使用](docs/GUIDE.md)　·　[更新日志](CHANGELOG.md)
+[看 44 秒有声短片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-3.1.mp4)　·　[听哔哔啵啵](docs/media/bubbles.wav)　·　[安装与使用](docs/GUIDE.md)　·　[更新日志](CHANGELOG.md)
 
 | 试试这样逗她 | 她会怎么接招 |
 | --- | --- |
@@ -15,6 +15,10 @@
 | **实时语音**　为她挑一副嗓音 | 让她把即兴回复读出来，或者用一串高高低低的「哔哔啵啵」回答 |
 | **项目陪伴**　把一条会话交给她盯着 | 写代码、跑测试、等你确认、任务完成，她会用不同表情提醒你 |
 | **衍生智能伙伴**　想在 Codex 里也见到她 | 从桌宠一键安装伙伴包。只想养小伙伴，也能单独下载 |
+
+## 3.1.1 小更新 · 豆包语音 3.0
+
+新增独立的豆包语音 3.0 服务。选择「选项 → 声音 → 实时 TTS → 豆包语音 3.0」，填写新版 API Key，即可使用 3.0 音色。保留原有豆包 1.0 / 2.0 和声音复刻配置。
 
 ## 3.1.0 新鲜事 · 借点风，去你那边
 
@@ -25,7 +29,7 @@
 - **右键菜单瘦身。** 六页「选项」集中管理外观、声音、人格与动作、休息提醒、智能伙伴和关于。可以写自己的 AI 人格卡了。
 - **改进 Mac 的 Shift 拖动识别**，减少高分屏待机绘制开销。新增伙伴部署和备用下载，GitHub 连接或传输失败时自动切换。
 
-[完整更新报告](RELEASE_NOTES.md)　·　[历代更新日志](CHANGELOG.md)　·　[3.1.0 正式发布页](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v3.1.0)
+[完整更新报告](RELEASE_NOTES.md)　·　[历代更新日志](CHANGELOG.md)　·　[3.1.1 正式发布页](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v3.1.1)
 
 ## 转身的时候，尾巴总是慢半拍
 
@@ -46,7 +50,7 @@
 
 ![原画版摸头、翻书、端碗](https://raw.githubusercontent.com/DoubleD600/CODEX-dragon-companion/v2.0.0/docs/media/longlong.webp)
 
-[独立模型下载](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-v3.1.0-Cubism.zip) · [模型与播放器说明](docs/LIVE2D.md)
+[独立模型下载](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-v3.1.1-Cubism.zip) · [模型与播放器说明](docs/LIVE2D.md)
 
 </details>
 
@@ -74,7 +78,7 @@
 | [轻提示音 · 试听](docs/media/chimes.wav) | 摸头、投喂、完成任务时响一小声 | 本机合成 |
 | 关闭 | 保留动作、表情、气泡 | 无音频请求 |
 
-**在线实时朗读**支持豆包语音、阿里云百炼、小米 MiMo、OpenAI、ElevenLabs 和自定义 OpenAI 兼容接口。选择服务后填写自己的密钥、模型和音色。朗读文字会发给所选服务，可能产生费用。聊天从文本框输入，语音用于龙龙开口回答。
+**在线实时朗读**支持豆包语音 1.0 / 2.0 / 3.0、阿里云百炼、小米 MiMo、OpenAI、ElevenLabs 和自定义 OpenAI 兼容接口。选择服务后填写自己的密钥、模型和音色。朗读文字会发给所选服务，可能产生费用。聊天从文本框输入，语音用于龙龙开口回答。
 
 ## 她在忙什么？看一眼桌角就知道
 
@@ -105,7 +109,7 @@
 2. 回到 Codex「设置 → 智能伙伴」，刷新并选中龙龙，输入 `/pet` 显示。没有刷新入口时重新打开 Codex。
 3. 也可单独下载上表的伙伴包，把 `pet.json` 和 `spritesheet.webp` 一起放进 `~/.codex/pets/longlong/`。设置过 `CODEX_HOME` 时，改用它下面的 `pets/longlong/`。
 
-[独立伙伴包 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip) · [伙伴包校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip.sha256)　伙伴独立编号，部署只更新本机的龙龙，保留其他伙伴和自定义名字。
+[独立伙伴包 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-2.1-Codex.zip) · [伙伴包校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-2.1-Codex.zip.sha256)　伙伴独立编号，部署只更新本机的龙龙，保留其他伙伴和自定义名字。
 
 ## 下载与安装
 
@@ -113,15 +117,15 @@
 
 | 需要的版本 | 下载 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [便携版 ZIP](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-windows-x64.zip) | 完整解压，打开 `DragonCompanion.exe` |
-| Mac · Apple 芯片 | [arm64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-arm64.dmg) | 将龙龙拖入「应用程序」 |
-| Mac · Intel | [x86_64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-x86_64.dmg) | [安装与首次打开](docs/MACOS.md) |
-| Codex 智能伙伴 | [伙伴包 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip) · [校验值](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip.sha256) | 桌宠「选项 → 智能伙伴」可直接部署 |
-| 模型与源码 | [Cubism 模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-v3.1.0-Cubism.zip) · [完整源码](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/dragon-companion-v3.1.0-source.zip) | [模型手册](docs/LIVE2D.md) · [开发指南](docs/INTEGRATION.md) |
+| Windows x64 | [便携版 ZIP](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-windows-x64.zip) | 完整解压，打开 `DragonCompanion.exe` |
+| Mac · Apple 芯片 | [arm64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-macOS-arm64.dmg) | 将龙龙拖入「应用程序」 |
+| Mac · Intel | [x86_64 DMG](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-macOS-x86_64.dmg) | [安装与首次打开](docs/MACOS.md) |
+| Codex 智能伙伴 | [伙伴包 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-2.1-Codex.zip) · [校验值](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-2.1-Codex.zip.sha256) | 桌宠「选项 → 智能伙伴」可直接部署 |
+| 模型与源码 | [Cubism 模型](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/Longlong-v3.1.1-Cubism.zip) · [完整源码](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/dragon-companion-v3.1.1-source.zip) | [模型手册](docs/LIVE2D.md) · [开发指南](docs/INTEGRATION.md) |
 
 Mac 版适用于 macOS 13 及以上，未经 Apple Developer ID 签名或公证。请确认下载来源及校验值。
 
-[Windows、源码与模型校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/SHA256SUMS.txt) · [Mac 校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/SHA256SUMS-macOS.txt) · [更新清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/update.json) · [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases)
+[Windows、源码与模型校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/SHA256SUMS.txt) · [Mac 校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/SHA256SUMS-macOS.txt) · [更新清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/update.json) · [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases)
 
 首次打开可以在 **选项 → 外观与陪伴** 给她起个名字。升级时会自动选择本机对应的正式版并校验文件，完成后清理旧组件。需要回退时可下载历史版本。
 

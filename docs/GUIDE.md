@@ -8,7 +8,7 @@
 
 **Mac 用户**请看[芯片选择、安装、首次打开和升级](MACOS.md)。Mac 版用顶部菜单栏的龙龙头像唤回角色，双指轻点可打开右键菜单。以下安装和快捷方式步骤适用于 Windows。
 
-1. 下载 [DragonCompanion-v3.1.0-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
+1. 下载 [DragonCompanion-v3.1.1-windows-x64.zip](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/DragonCompanion-v3.1.1-windows-x64.zip)，右键全部解压到一个固定、可写的目录。保留 `DragonCompanion.exe` 旁的 `_internal`。源码压缩包供开发者使用。
 2. 在旧版托盘菜单选 **退出桌宠**，试飞窗口也要退出。由 2.1.x 首次升级时，请完整解压到新目录，保留 `_internal` 和 `installed-files.json`。打开后会沿用昵称、位置、外观、书签和声音偏好。
 3. 双击 `DragonCompanion.exe`。无历史位置时通常出现在桌面右下角，重新打开会唤回已运行的窗口。右键 **回到屏幕右下角** 可重置位置。
 4. 手动换目录后，旧快捷方式仍指向原路径。在新目录的 PowerShell 运行所需的安装命令即可更新快捷方式。开机启动监视器在下次登录时用新路径启动。手动打开桌宠不依赖监视器。
@@ -24,7 +24,7 @@
 
 **更新失败或想回退**　确认网络、磁盘空间和安装目录写入权限，再点「重试」。更新只替换清单中的程序文件，清理旧组件，不留旧版备份。如需回退，请从 [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases) 选择同平台安装包，退出桌宠后重新安装。较早版本可能使用独立的偏好目录。
 
-如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v3.1.0-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/SHA256SUMS.txt) 比较。
+如需校验，在下载目录执行 `Get-FileHash .\DragonCompanion-v3.1.1-windows-x64.zip -Algorithm SHA256`，与同一版本的 [SHA256SUMS.txt](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.1/SHA256SUMS.txt) 比较。
 
 ## 在气泡里聊天
 
@@ -131,9 +131,13 @@ AI 的两种语气都沿用设置里的名字。自称在本机显示时替换�
 | 轻提示音 | 摸头、投喂、完成任务时的短音 |
 | 预置语音 | 294 段本地合成录音，改名后用「本龙」自称。AI 即兴台词只在气泡显示 |
 | 哔哔啵啵 | 给本地和 AI 台词配上短促的音节。可调整声线、音量、音高和语速 |
-| 实时 TTS | 本地和 AI 回复都能读。系统朗读无需密钥。在线可选豆包、百炼、MiMo、ElevenLabs、OpenAI 或自定义兼容服务 |
+| 实时 TTS | 本地和 AI 回复都能读。系统朗读无需密钥。在线可选豆包 1.0 / 2.0 / 3.0、百炼、MiMo、ElevenLabs、OpenAI 或自定义兼容服务 |
 
 在线 TTS 需填写自己的 API Key、可用的模型和音色。百炼请选择密钥所在区域。自定义服务请确认完整的 HTTPS 接口地址。试听与朗读会发送相应文本，可能产生费用。不要将私人设置文件 `companion-options.dat` 随截图或问题报告分享。
+
+### 豆包语音 3.0
+
+在「选项 → 声音 → 实时 TTS」选择「豆包语音 3.0」，填写已开通 3.0 的新版 API Key。默认模型 ID 为 `doubao-seed-tts-3.0`，默认音色 ID 为 `multi_female_tuanzi_v3_uranus_bigtts`（团子 3.0）。旧版豆包及声音复刻仍选原有服务，使用原有资源 ID 和音色。两个服务的密钥分别保存在当前电脑。若试听返回 403，请确认所开通的服务版本；反馈时可提供错误码与请求编号，不要提供密钥。
 
 ## 安装 Codex 智能伙伴
 

@@ -23,9 +23,12 @@ class Provider:
 
 QWEN = "/api/v1/services/aigc/multimodal-generation/generation"
 PROVIDERS = {
-    "doubao": Provider("豆包语音", "https://openspeech.bytedance.com/api/v3/tts/unidirectional",
+    "doubao": Provider("豆包语音 1.0 / 2.0", "https://openspeech.bytedance.com/api/v3/tts/unidirectional",
                        "seed-tts-2.0", "zh_female_vv_uranus_bigtts",
                        "填新版 API Key。复刻音色需填写对应资源 ID 和音色 ID。"),
+    "doubao3": Provider("豆包语音 3.0", "https://voice.cn-beijing.volces.com/api/v3/text-to-speech/",
+                        "doubao-seed-tts-3.0", "multi_female_tuanzi_v3_uranus_bigtts",
+                        "使用已开通语音合成 3.0 的新版 API Key 和 3.0 音色 ID；与旧版独立配置。"),
     "qwen": Provider("阿里云百炼 · 北京", "https://dashscope.aliyuncs.com"+QWEN,
                      "qwen3-tts-flash", "Cherry", "使用百炼北京地域的密钥与千问语音合成模型。"),
     "qwen-intl": Provider("阿里云百炼 · 新加坡", "https://dashscope-intl.aliyuncs.com"+QWEN,
@@ -78,6 +81,8 @@ def checked(key, data):
     if not all(s.isascii() and not re.search(r"[\s\x00-\x1f\x7f]", s)
                for s in [fields["key"], fields["model"]]):
         raise SpeechError("密钥和模型标识请使用英文字符，不含空格或换行。")
+    if key == "doubao3" and not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", fields["voice"]):
+        raise SpeechError("请填写豆包 3.0 的音色 ID（不是音色名或 URL）。")
     return fields
 
 
@@ -89,6 +94,12 @@ def request_for(key, conf, text):
         headers.update({"X-Api-Key":secret, "X-Api-Resource-Id":model, "X-Api-Request-Id":str(uuid4())})
         body = {"user":{"uid":"desktop-pet"}, "req_params":{"speaker":voice, "text":text,
                 "audio_params":{"format":"pcm", "sample_rate":24000}}}
+    elif key == "doubao3":
+        url += quote(voice, safe="") + "/streaming"
+        headers.update({"X-Api-Key":secret, "X-Request-Id":str(uuid4())})
+        body = {"text":text, "model_id":model,
+                "output_format":{"format":"pcm", "sample_rate":24000},
+                "enable_subtitle":False}
     elif key in ("qwen", "qwen-intl"):
         headers.update({"Authorization":"Bearer "+secret, "X-DashScope-SSE":"enable"})
         body = {"model":model, "input":{"text":text, "voice":voice, "language_type":"Auto"}}
@@ -138,9 +149,10 @@ def chunks(text):
 
 def parse(key, response, cancel):
     """Return raw mono 24 kHz samples or one encoded recording, never provider URLs."""
-    if key in ("doubao", "qwen", "qwen-intl"):
+    if key in ("doubao", "doubao3", "qwen", "qwen-intl"):
         result = bytearray()
         budget = MAX_BYTES
+        closed = False
         while not cancel.is_set():
             line = response.readline(budget+1)
             if not line:
@@ -156,14 +168,28 @@ def parse(key, response, cancel):
                 if item.get("code") not in (0, 20000000, "0", "20000000"):
                     raise SpeechError("豆包未能合成，请核对密钥、资源 ID 和音色授权。")
                 data = item.get("data")
+            elif key == "doubao3":
+                event = item.get("event")
+                if event == "error":
+                    raise SpeechError("豆包 3.0 合成失败。" + doubao_diagnostic(item.get("error")))
+                if event == "final":
+                    closed = item.get("reason") == "TTS_STREAM_FINAL_REASON_CLOSED" and item.get("is_final") is True
+                    break
+                if event != "audio":
+                    continue
+                data = item.get("audio")
+                if not isinstance(data, str):
+                    raise SpeechError("豆包 3.0 返回了无效音频。")
             else:
                 if item.get("code") or item.get("error"):
                     raise SpeechError("百炼未能合成，请核对地域、模型与音色。")
                 data = (item.get("output", {}).get("audio") or {}).get("data")
             if data:
                 result.extend(b64decode(data, validate=True))
+        if key == "doubao3" and not closed and not cancel.is_set():
+            raise SpeechError("豆包 3.0 的音频流未正常结束，请重试。")
         binary = bytes(result)
-        raw = not binary.startswith((b"RIFF", b"ID3", b"OggS", b"fLaC"))
+        raw = key == "doubao3" or not binary.startswith((b"RIFF", b"ID3", b"OggS", b"fLaC"))
     else:
         binary, raw = response.read(MAX_BYTES+1), False
         if len(binary) > MAX_BYTES:
@@ -177,6 +203,19 @@ def parse(key, response, cancel):
     return binary, raw
 
 
+def doubao_diagnostic(detail, request_id=""):
+    """Expose only bounded identifiers; never echo provider messages or secrets."""
+    detail = detail if isinstance(detail, dict) else {}
+    code = str(detail.get("code", ""))
+    rid = str(detail.get("request_id") or request_id)
+    parts = []
+    if re.fullmatch(r"(?:[0-9]{1,12}|[A-Za-z][A-Za-z0-9_]{0,63})", code):
+        parts.append("错误码 " + code)
+    if re.fullmatch(r"[A-Za-z0-9_-]{8,100}", rid):
+        parts.append("请求编号 " + rid)
+    return ("（" + "，".join(parts) + "）") if parts else ""
+
+
 def fetch(key, conf, text, cancel):
     req = request_for(key, conf, text)
     if cancel.is_set():
@@ -185,10 +224,21 @@ def fetch(key, conf, text, cancel):
         with client().open(req, timeout=18) as response:
             return parse(key, response, cancel)
     except HTTPError as exc:
-        exc.close()
-        hint = {401:"请核对密钥", 403:"请核对模型和音色授权", 429:"请求过快或额度不足",
+        detail = ""
+        try:
+            if key in ("doubao", "doubao3"):
+                request_id = exc.headers.get("X-Tt-Logid", "") if exc.headers else ""
+                try:
+                    error = json.loads(exc.read(8192))
+                    error = error.get("error", error.get("header", error)) if isinstance(error, dict) else {}
+                except (OSError, ValueError):
+                    error = {}
+                detail = doubao_diagnostic(error, request_id)
+        finally:
+            exc.close()
+        hint = {401:"请核对密钥", 403:"请核对模型、服务开通及音色授权", 429:"请求过快或额度不足",
                 404:"请核对接口地址、模型与音色"}.get(exc.code,"请核对接口、模型和音色")
-        raise SpeechError(f"语音请求未成功（{exc.code}），{hint}。") from None
+        raise SpeechError(f"语音请求未成功（{exc.code}），{hint}。{detail}") from None
     except OSError:
         raise SpeechError("语音服务连接失败，请检查地址或网络。") from None
     except (ValueError, TypeError, KeyError, IndexError, AttributeError):
