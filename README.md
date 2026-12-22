@@ -1,12 +1,111 @@
 # 龙龙 · Dragon Companion
 
-![龙龙侧身扑翅，借一点风飞到你旁边](docs/media/flight.webp)
+**一只住在桌角的 Live2D 小白龙，陪你写代码，也陪你等那句「测试通过」。**
 
-**住在桌角的小白龙，会陪你赶工，也会在任务栏钓上一只袜子。**
+[![龙龙侧身扑翅，从屏幕另一头飞来。点开观看 44 秒有声短片](docs/media/flight.webp)](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-3.1.mp4)
 
-她能跟进 Codex 会话，提醒你喝水，听你接话。叫她「龙龙」就好，想换个名字也随你。
+**下载 3.1.0**　[Windows x64](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-windows-x64.zip)　·　[Mac · Apple 芯片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-arm64.dmg)　·　[Mac · Intel](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/DragonCompanion-v3.1.0-macOS-x86_64.dmg)　·　[Codex 智能伙伴](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip)
 
-[观看 44 秒有声短片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-3.1.mp4) · [听听哔哔啵啵](docs/media/bubbles.wav) · [3.1.0 更新报告](RELEASE_NOTES.md) · [使用手册](docs/GUIDE.md)
+[看 44 秒有声短片](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-3.1.mp4)　·　[听哔哔啵啵](docs/media/bubbles.wav)　·　[安装与使用](docs/GUIDE.md)　·　[更新日志](CHANGELOG.md)
+
+| 试试这样逗她 | 她会怎么接招 |
+| --- | --- |
+| **Live2D**　按住 Shift 左右拖 | 转身一整圈，头发、翅膀和尾巴跟着摆。等她背过去，再轻点后脑勺 |
+| **AI 模式**　「往左飞一点，落地后鞠个躬」 | 她能一边在气泡里回你，一边侧身、拍翅、飞到新位置，接着行礼 |
+| **实时语音**　为她挑一副嗓音 | 让她把即兴回复读出来，或者用一串高高低低的「哔哔啵啵」回答 |
+| **项目陪伴**　把一条会话交给她盯着 | 写代码、跑测试、等你确认、任务完成，她会用不同表情提醒你 |
+| **衍生智能伙伴**　想在 Codex 里也见到她 | 从桌宠一键安装伙伴包。只想养小伙伴，也能单独下载 |
+
+## 3.1.0 新鲜事 · 借点风，去你那边
+
+> 以前她站在桌角说「我来啦」。现在，给她留块落脚的地方。
+
+- **动作能连起来了。** 新增侧身飞行、回身偷看、小跳、鞠躬和原地扑翅。AI 一句话最多能编排三个动作。
+- **声音有五种选择。** 新增 294 段离线语音、可调声线的哔哔啵啵和实时 TTS，保留轻提示音与静音。
+- **右键菜单瘦身。** 六页「选项」集中管理外观、声音、人格与动作、休息提醒、智能伙伴和关于。可以写自己的 AI 人格卡了。
+- **改进 Mac 的 Shift 拖动识别**，减少高分屏待机绘制开销。新增伙伴部署和备用下载，GitHub 连接或传输失败时自动切换。
+
+[完整更新报告](RELEASE_NOTES.md)　·　[历代更新日志](CHANGELOG.md)　·　[3.1.0 正式发布页](https://github.com/DoubleD600/CODEX-dragon-companion/releases/tag/v3.1.0)
+
+## 转身的时候，尾巴总是慢半拍
+
+![Live2D 双向转身和模型动作展示](docs/media/live2d.webp)
+
+**按住 Shift 横向拖动**，正面、侧面、背面一路转过去。试着转到一半突然往回拖，看看呆毛、发梢、翅膀、尾巴和裙摆怎样跟随身体、再慢慢停稳。
+
+右键 **陪我一会儿 → 飞行与表演**，选「往左飞一段」或「往右飞一段」。她会在当前屏幕内抬升、滑翔、落地，伸手抓住她就能接管。不开 AI 也能玩。
+
+<details>
+<summary>看八个角度、表情和保留的原画外观</summary>
+
+![从正面、两侧到背面的八个角度](docs/media/angles.png)
+
+![龙龙的表情变化](docs/media/expressions.png)
+
+喜欢 2.0 的平面效果？在「选项 → 外观与陪伴」切回 **龙龙 · 原画**。还有 CrossPet 白龙等外观可选。滚轮可缩放到 70%～180%，也能开启减少动态效果或精细采样。
+
+![原画版摸头、翻书、端碗](https://raw.githubusercontent.com/DoubleD600/CODEX-dragon-companion/v2.0.0/docs/media/longlong.webp)
+
+[独立模型下载](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-v3.1.0-Cubism.zip) · [模型与播放器说明](docs/LIVE2D.md)
+
+</details>
+
+## AI 模式 · 在上一句下面，接着聊
+
+![从桌角气泡唤出输入框，接话后收起，使用虚构对白](docs/media/whisper.webp)
+
+默认使用**本地台词**，无需登录。想听她临场发挥，右键「和龙龙聊天…」，选择 **Continue with ChatGPT**，在浏览器授权后回到气泡，确认开启 AI。聊天和场景即兴会使用账号可用额度。
+
+1. **点「接话」**，输入框就在原气泡下面展开。她钓到一只袜子时，试着打「那另」，按 Tab 接受「那另一只袜子呢？」。补全在本机完成，回车才发送。
+2. **看她边说边演。** AI 能调节朝向、目光、歪头、抬爪、扑翅、甩尾和脸红。允许聊天移动后，她可以按你的要求飞一小段。自动场景只在原处表演。
+3. **按自己的习惯相处。** 在「人格与动作」打开场景即兴，或只在主动聊天时使用 AI。输入自定义人格卡会暂停预置性格，清空后恢复。用 `{pet}` 指代当前昵称，改名后仍然适用。
+
+桌宠只保留一段当前会话，支持翻看、复制、重置、导入和导出。切回本地台词仍会保留聊天记录。[气泡、账号与用量说明](docs/GUIDE.md#在气泡里聊天)
+
+## 声音 · 听她说话，或者听她哔哔啵啵
+
+打开 **选项 → 声音**，五选一，先试听再保存。默认关闭。
+
+| 模式 | 能听到什么 | 联网情况 |
+| --- | --- | --- |
+| 实时 TTS | 按当前台词合成声音，本地发言和 AI 回复都能朗读 | 可用离线系统朗读，或自选在线服务 |
+| [哔哔啵啵 · 试听](docs/media/bubbles.wav) | 用短音节演出说话节奏。可调声线、音量、音高和语速，也会跟着 AI 回复发声 | 本机合成 |
+| 预置语音 | 294 段预先合成的固定台词。改名后录音用「本龙」自称，AI 即兴回复留在气泡 | 离线播放 |
+| [轻提示音 · 试听](docs/media/chimes.wav) | 摸头、投喂、完成任务时响一小声 | 本机合成 |
+| 关闭 | 保留动作、表情、气泡 | 无音频请求 |
+
+**在线实时朗读**支持豆包语音、阿里云百炼、小米 MiMo、OpenAI、ElevenLabs 和自定义 OpenAI 兼容接口。选择服务后填写自己的密钥、模型和音色。朗读文字会发给所选服务，可能产生费用。聊天从文本框输入，语音用于龙龙开口回答。
+
+## 她在忙什么？看一眼桌角就知道
+
+悬停后点「跟进」，可以自动跟随进行中的 Codex 会话、只看一条会话，或跟进整个项目。打开「会话与额度」看进度，点目标回到对应会话。需要本机有可用的 Codex 记录。
+
+![使用虚构项目展示任务跟进面板](docs/media/mission.png)
+
+**「额度用完了。现在只有口水是流式输出。」** 额度见底时，她会放空双眼、挂起两滴口水。你可以替她擦擦嘴、拿碗接住，或问问几点重置。想提前看一遍，右键「陪我一会儿 → 额度耗尽小剧场」。
+
+![额度耗尽后擦嘴、端碗的小剧场](docs/media/quota.webp)
+
+## 不赶工的时候，她在任务栏钓鱼
+
+![任务栏钓鱼、纸飞机和贴边休息](docs/media/playtime.webp)
+
+- **摸摸看。** 点呆毛、角、脸、翅膀、尾巴，反应各不相同。长按头顶会蹭手，抱起来摇得太狠会晕，再逗就红温。给她递块冰袋吧。
+- **陪她玩。** 等浮漂旁的星星亮起再收线，接住纸飞机，戳破泡泡，或把抹茶马卡龙分一半给她。小泡也可以单独戳，还能设置为常驻。
+- **给她留个角落。** 把她拖到左、右或底边，移开指针，过一会儿她会探头偷看或趴着偷懒。想看更多动作，右键选「动作预览 · 轮播」。
+- **也照顾一下自己。** 专注计时可选 15、25、45 或 60 分钟。喝水和久坐提醒分别设置，忙时点「等十分钟」。想安静一会儿，可以让她抱着星星睡觉，或收进托盘、菜单栏。
+
+## Codex 智能伙伴
+
+**同一只小白龙，两个住处。** 独立桌宠在桌面上转身、飞行、聊天。衍生伙伴住进 Codex，跟随客户端的伙伴动画。两者可以分开安装。
+
+![龙龙在 Codex 里的伙伴动画](docs/media/codex-pet.webp)
+
+1. 在独立桌宠中打开「选项 → 智能伙伴」，点 **下载并部署**。已有安装时点 **检查并更新**。
+2. 回到 Codex「设置 → 智能伙伴」，刷新并选中龙龙，输入 `/pet` 显示。没有刷新入口时重新打开 Codex。
+3. 也可单独下载上表的伙伴包，把 `pet.json` 和 `spritesheet.webp` 一起放进 `~/.codex/pets/longlong/`。设置过 `CODEX_HOME` 时，改用它下面的 `pets/longlong/`。
+
+[独立伙伴包 2.1](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip) · [伙伴包校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/Longlong-2.1-Codex.zip.sha256)　伙伴独立编号，部署只更新本机的龙龙，保留其他伙伴和自定义名字。
 
 ## 下载与安装
 
@@ -24,45 +123,7 @@ Mac 版适用于 macOS 13 及以上，未经 Apple Developer ID 签名或公证�
 
 [Windows、源码与模型校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/SHA256SUMS.txt) · [Mac 校验](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/SHA256SUMS-macOS.txt) · [更新清单](https://github.com/DoubleD600/CODEX-dragon-companion/releases/download/v3.1.0/update.json) · [历史版本](https://github.com/DoubleD600/CODEX-dragon-companion/releases)
 
-## 先逗逗她
-
-| 你做什么 | 她会怎样 |
-| --- | --- |
-| 摸头、长按、戳尾巴 | 会蹭手，也可能红着脸闹脾气。递一块冰袋哄哄她 |
-| 按住 Shift 左右拖 | Live2D 外观能转一整圈。背对你时再摸摸头 |
-| 右键「陪我一会儿 → 飞行与表演」 | 选个方向，看她侧身、扇翅、滑翔、落地。也能鞠躬、小跳或回身偷看 |
-| 拖到左、右或底边 | 等你挪开指针，她会偷看、趴着休息，偶尔甩出鱼竿 |
-| 悬停后点「跟进」 | 选一条会话或整个项目。工作结束、报错、需要确认时，她会换表情提醒你 |
-| 点「接话」 | 在气泡下展开输入框。开启 AI 后可自由聊天，Tab 补全、回车发送 |
-
-<details>
-<summary>看她聊天、钓鱼，以及额度耗尽后的「流式输出」</summary>
-
-![气泡里接话与回复，使用虚构对白](docs/media/whisper.webp)
-
-![任务栏钓鱼、接纸飞机和贴边休息](docs/media/playtime.webp)
-
-![额度见底，只有口水还在流式输出](docs/media/quota.webp)
-
-</details>
-
-## 给她一点自己的性格
-
-右键打开 **选项**，试着换一个名字和声音。喜欢旧版的平面效果，可以在「外观与陪伴」选回「原画」。
-
-- **声音**　关闭、轻提示音、预置语音、哔哔啵啵、实时 TTS 五选一。预置语音有 294 段离线录音。哔哔啵啵和实时 TTS 都能读 AI 回复，支持先试听再保存。
-- **人格与动作**　默认使用本地台词。打开气泡并选择 AI 后，可以用 ChatGPT 登录，试试「往左飞一点，落地给我鞠个躬」。填写人格卡会暂停预置性格，清空即可恢复。
-- **休息提醒**　喝水、站起来走走各有自己的时钟。忙着时点「等十分钟」，也可以单独关闭。
-
-## Codex 智能伙伴
-
-![Codex 里的像素小伙伴龙龙](docs/media/codex-pet.webp)
-
-1. 在独立桌宠中打开「选项 → 智能伙伴」，点 **下载并部署**。已有安装时点 **检查并更新**。
-2. 回到 Codex「设置 → 智能伙伴」，刷新并选中龙龙，输入 `/pet` 显示。没有刷新入口时重新打开 Codex。
-3. 也可单独下载上表的伙伴包，把 `pet.json` 和 `spritesheet.webp` 一起放进 `~/.codex/pets/longlong/`。设置过 `CODEX_HOME` 时，改用它下面的 `pets/longlong/`。
-
-伙伴包独立编号为 2.1，使用 Codex 自带的动画能力。桌面的 Live2D、语音和气泡功能由独立桌宠提供。部署只更新本机的龙龙，保留其他伙伴和已有自定义名字。
+首次打开可以在 **选项 → 外观与陪伴** 给她起个名字。升级时会自动选择本机对应的正式版并校验文件，完成后清理旧组件。需要回退时可下载历史版本。
 
 ## 数据与隐私
 
